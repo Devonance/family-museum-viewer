@@ -11,6 +11,41 @@
    23
   ]
  },
+ "doors": [
+  {
+   "id": "billie",
+   "name": "Billie’s walk",
+   "about": "The red museum across the street",
+   "title": "Billie Bee Museum",
+   "subtitle": "Dedicated to Wilda Ann Denham, who went by Billie",
+   "text": "Sit back and listen. The museum walks for you and tells you the stories of her family.",
+   "walk": "Take me on Billie’s walk",
+   "start": {
+    "room": "street",
+    "x": 2.2,
+    "z": 33.6,
+    "look": [
+     0,
+     47
+    ],
+    "pitch": 0.14
+   },
+   "stops": [
+    "mark0",
+    "billie-05",
+    "denham0",
+    "billie-06",
+    "billie-01",
+    "billie-02",
+    "billie-08",
+    "billie-09",
+    "moore0",
+    "billie-03",
+    "billie-07",
+    "billie-04"
+   ]
+  }
+ ],
  "voices": "assets/voices/",
  "music": "assets/music/music.json",
  "visitors": {
