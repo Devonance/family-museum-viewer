@@ -26,6 +26,8 @@ def main():
     miss = [f"{r} needs {q}" for r in keep if r == "index.html" or r.startswith(("src/", "vendor/")) for q in re.findall(r"""(?:from|import|src=|href=)\s*\(?["'](\.{0,2}/?[\w./-]+\.(?:js|css))["']""", (S / r).read_text(encoding="utf-8", errors="replace")) if not q.startswith("three/") and not ((S / r).parent / q).exists()]; print("files that are missing:", *(miss or ["none"]), sep="\n  "); bad += miss
     if bad or big or size > 950e6: sys.exit("Not published.")
     if "--push" in sys.argv:
+        sys.path.insert(0, str(M / "tools")); from check_all import stamp; c = M / "source/checked.json"; c = json.loads(c.read_text()) if c.exists() else {}
+        if not c.get("ok") or c.get("stamp") != stamp(): sys.exit("Not published: run  bash tools/check_all.sh  first. Every room must pass, with the rooms and code as they are now.")
         g = lambda *a: subprocess.run(["git", "-C", str(S), *a], check=True)
         if not (S / ".git").exists(): g("init", "-b", "main")
         g("add", "-A"); subprocess.run(["git", "-C", str(S), "commit", "-q", "-m", "Update the museum\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"]); g("push", "-u", "origin", "main")

@@ -7,6 +7,7 @@ S = M / "source"; OUT = M / "assets/models"; NPZ = S / "npz"; NPZ.mkdir(exist_ok
 sys.path.insert(0, str(M / "tools")); from mats import MATS
 BUD = dict(cannon_01=11000, dutch_ship_medium=16000, spinning_wheel_01=12000, shrub_01=9000, tree_small_02=26000, potted_plant_01=30000, potted_plant_02=26000, shrub_02=20000, pachira_aquatica_01=9000, chess_set=6000, marble_bust_01=9000, horse_statue_01=12000, treasure_chest=8000, Chandelier_01=11000, Chandelier_02=9000, Chandelier_03=12000, vintage_oil_lamp=5000, wooden_candlestick=2500, book_encyclopedia_set_01=5000)
 PICK = dict(pachira_aquatica_01="_d$", shrub_02="_a$", fern_02="_b$", wooden_barrels_01="barrel0[12]$", vintage_suitcase="_01_")
+TONED = dict(wooden_table_02=(.62, .5), treasure_chest=(.72, .35))          # too orange, too pink: darker and quieter, like old oak
 SCALE = dict(WoodenChair_01=.55, shrub_01=1.6, shrub_03=2.6, shrub_04=2.8, horse_statue_01=7, marble_bust_01=1.25)
 def clear(): bpy.ops.wm.read_factory_settings(use_empty=True)
 def decimate(me, n):
@@ -76,11 +77,12 @@ def gltf(name):
             mt = me.materials[i]; parts.setdefault(mt.name.split(".")[0], []).append((q, mt))
     n = {k: sum(len(p.vertices) - 2 for m, _ in v for p in m.polygons) for k, v in parts.items()}; tot = sum(n.values()); bud = BUD.get(name, 7000); out = []
     for k, v in parts.items():
-        mt = v[0][1]; im = node_image(mt, "Base Color"); alpha = bool(next(x for x in mt.node_tree.nodes if x.type == "BSDF_PRINCIPLED").inputs["Alpha"].links); leaf = alpha and any(w in name for w in ("plant", "shrub", "tree", "fern", "grass", "calathea", "anthurium")) or "leaves" in k; glass = ("glass" in k) and not leaf; glow = any(w in k for w in ("flame", "bulb", "lamp_", "lamps_", "_lamp")) and "oil_lamp" not in k or "flame" in k
+        mt = v[0][1]; im = node_image(mt, "Base Color"); alpha = bool(next(x for x in mt.node_tree.nodes if x.type == "BSDF_PRINCIPLED").inputs["Alpha"].links); leaf = alpha and "street" not in name and any(w in name for w in ("plant", "shrub", "tree", "fern", "grass", "calathea", "anthurium")) or "leaves" in k; glass = ("glass" in k) and not leaf; glow = any(w in k for w in ("flame", "bulb", "lamp_", "lamps_", "_lamp")) and "oil_lamp" not in k or "flame" in k
         rec = dict(b=[.7, .7, .7], r=1, m=0)
         if "chandelier" in k.lower() and k.endswith("_lamp") or k.startswith("lamps_") or k.endswith("bulb") or k.endswith("flame"): rec = dict(glow=1, b=[1, .8, .5])
         elif glass: rec = dict(glass=1, b=[.8, .8, .8])
         elif im: rec.update(save_tex(f"m_{k}", im, node_image(mt, "Normal"), node_image(mt, "Roughness"), leaf or alpha))
+        if name in TONED and im: F_ = M / ("source/mtex/" + rec["t"] + "_c.npy"); a = np.load(F_).astype(np.float32) / 255; g_, s_ = TONED[name]; l = (a[..., :3] * (.3, .59, .11)).sum(-1, keepdims=True); a[..., :3] = np.clip((l * (1.05, .98, .88) * (1 - s_) + a[..., :3] * s_) * g_, 0, 1); np.save(F_, (a * 255).astype(np.uint8)); rec["b"] = [round(float(x), 4) for x in (a[..., :3].reshape(-1, 3) ** 2.2).mean(0)]
         for q, _ in v:
             plant = any(any(w in j for w in ("leaves", "shrub", "fern")) for j in parts) and tot > bud; lt = sum(c for j, c in n.items() if any(w in j for w in ("leaves", "shrub", "fern"))) or 1; mine = sum(len(p.vertices) - 2 for p in q.polygons); share = max(24, int(bud * (.72 * mine / lt if leaf else .28 * mine / max(1, tot - lt)))) if plant else max(24, int(bud * (sum(len(p.vertices) - 2 for p in q.polygons)) / tot ** 1)) if tot > bud else 10 ** 9; share = share if not (leaf and "tree" in name) else int(share * 1.0)
             out.append((thin(q, share) if leaf else decimate(q, share), rec))

@@ -26,21 +26,24 @@ def sheet(p, w, h):                                         # a person of whom n
     for t in L_[:5]: d.text((w / 2, y), t, font=f, fill="#2a2118", anchor="ma"); y += f.size * 1.22
     y += h * .02; d.line([w * .38, y, w * .62, y], fill="#8d7a55", width=max(1, w // 200)); y += h * .035; f = font("Caslon-Italic", w * .068); d.text((w / 2, y), p["y"], font=f, fill="#3f3222", anchor="ma"); y += f.size * 1.7; f = font("Caslon-Regular", w * .052)
     for t in wrap(d, p["kin"], f, w - 3 * m)[:3]: d.text((w / 2, y), t, font=f, fill="#3f3222", anchor="ma"); y += f.size * 1.3
-    if y <= h - m * 2.1 - w * .03: d.text((w / 2, h - m * 1.6), "No picture is known", font=font("Caslon-Italic", w * .043), fill="#5e4c2e", anchor="mb")
+    if y <= h - m * 2.1 - w * .03 and "living" not in (p["y"] or ""): d.text((w / 2, h - m * 1.6), "No picture is known", font=font("Caslon-Italic", w * .043), fill="#5e4c2e", anchor="mb")
     return im
 def story(s, w, h):
     im = Image.new("RGB", (w, h), "#f3ecda"); d = ImageDraw.Draw(im); m = w * .09; y = m; f = font("Caslon-Bold", w * .082)
     for t in wrap(d, plain(s["t"]), f, w - 2 * m)[:3]: d.text((m, y), t, font=f, fill="#221a10"); y += f.size * 1.16
     if s["sub"]:
         f = font("Caslon-Italic", w * .05)
-        for t in wrap(d, plain(s["sub"]), f, w - 2 * m)[:2]: d.text((m, y + 2), t, font=f, fill="#7a5a30"); y += f.size * 1.25
+        for t in wrap(d, plain(s["sub"]), f, w - 2 * m)[:2]: d.text((m, y + 2), t, font=f, fill="#5a3f18"); y += f.size * 1.25
     y += h * .02; d.line([m, y, w - m, y], fill="#b9a67e", width=1); y += h * .025; room = h - m - y; n = plain(s["x"])
     for k in (.056, .05, .045, .041, .038):
         f = font("Caslon-Regular", w * k); T = wrap(d, n, f, w - 2 * m); lh = f.size * 1.38
         if len(T) * lh <= room: break
     q = int(room // lh)
-    if len(T) > q: T = T[:q]; T[-1] = T[-1][:-2].rstrip(" ,.") + " …"
-    for t in T: d.text((m, y), t, font=f, fill="#140d06"); y += lh
+    if len(T) > q:                                          # end at the end of a sentence, and say that there is more
+        a = " ".join(T[:q - 1]); e = max([x.end() for x in re.finditer(r'(?<!\bSt)(?<!\bMr)(?<!\bMrs)(?<!\bDr)(?<!\bCo)(?<!\bJr)(?<!\bSr)(?<!\bCapt)(?<!\bRev)(?<!\b[A-Z])[.!?][”"’]?(?= [A-Z“"])', a)] or [0]); T = [*wrap(d, a[:e], f, w - 2 * m), "", "more"] if e > len(a) * .45 else [*T[:q - 1], "more"]
+    for t in T:
+        if t == "more": d.text((m, y), "Open it to read on.", font=font("Caslon-Italic", f.size), fill="#6b4510"); break
+        d.text((m, y), t, font=f, fill="#140d06"); y += lh * (1 if t else .4)
     return im
 def board(a, b, w, h, dark=False):
     im = Image.new("RGB", (w, h), "#3a2c1d" if dark else "#efe6cf"); d = ImageDraw.Draw(im); m = w * .07; ink = "#f3e7cb" if dark else "#2a2118"; y = h * .12
@@ -49,6 +52,15 @@ def board(a, b, w, h, dark=False):
     y += h * .03; f = font("Caslon-Regular", w * .043)
     for t in wrap(d, b, f, w - 2 * m): d.text((w / 2, y), t, font=f, fill=ink, anchor="ma"); y += f.size * 1.4
     return im
+def listed(a, w, h):                                        # the first headings of a long list, so the board says something from where one stands
+    im = Image.new("RGB", (w, h), "#efe6cf"); d = ImageDraw.Draw(im); m = w * .08; f = font("Caslon-Bold", w * .088); d.text((w / 2, h * .06), a, font=f, fill="#2a2118", anchor="ma"); y = h * .06 + w * .135; d.line([(w * .4, y), (w * .6, y)], fill="#b8924a", width=2); y += w * .04; f = font("Caslon-Regular", w * .046)
+    for t in dict.fromkeys(re.sub(r"\s*\(\d+ Dec\w* 2026\)|\.$", "", x).strip() for k in ("Fixed", "Our own mistakes") for a_, b_ in C["wrong"] if a_ == k for x in re.findall(r"\*\*(.+?)\*\*", b_)):
+        L = wrap(d, t, f, w - 2 * m - w * .04)
+        if y + len(L) * f.size * 1.22 > h * .9: break
+        d.ellipse([m, y + f.size * .42, m + w * .013, y + f.size * .42 + w * .013], fill="#b2352d")
+        for l in L: d.text((m + w * .04, y), l, font=f, fill="#2a2118"); y += f.size * 1.22
+        y += f.size * .42
+    d.text((w / 2, h * .94), "Press or tap to read the whole list", font=font("Caslon-Italic", w * .042), fill="#5c3f10", anchor="mm"); return im
 def label(p, w, h):
     im = Image.new("RGB", (w, h), "#f4f0e6"); d = ImageDraw.Draw(im); m = h * .16; s = h * .34; f = font("Caslon-Bold", s)
     while d.textlength(p["name"], font=f) > w - 2 * m - h * .2 and s > h * .17: s *= .94; f = font("Caslon-Bold", s)
@@ -62,13 +74,13 @@ def one(r):
     for q in r["hang"]:
         t, w, h, big = q["t"], q["w"], q["h"], q["big"]; a = w / h; S = 330 if big else 236
         if t in ("story", "sheet"): S = 330 if t == "story" else 250
-        if t in ("board", "future"): S = 520
+        if t in ("board", "future"): S = 860 if t == "board" else 520
         px, py = (S, max(8, round(S / a))) if a > 1 else (max(8, round(S * a)), S); p = PP.get(q["p"])
         if t == "pic": im = Image.open(M / f"assets/pics/{q['q']}.jpg").convert("RGB").resize((px, py), Image.LANCZOS)
         elif t == "sheet": im = sheet(p, px, py)
         elif t == "story": im = story(ST[q["p"]], px, py)
         elif t == "future": im = board(q["q"], DIG[q["q"]], px, py, True)
-        elif t == "board": im = board(q["q"], "Press or tap to read the list" , px, py)
+        elif t == "board": im = listed(q["q"], px, py) if q["p"] == "wrong" else board(q["q"], "Press or tap to read the list" , px, py)
         else: im = Image.new("RGB", (px, py), "#2b251d")
         it.append((q["id"], 0, im))
         if t == "pic": it.append((q["id"], 1, label(p, 300 if big else 236, 66 if big else 56)))

@@ -1,6 +1,6 @@
 """Does any real shape go through another? Builds every room without light and tests triangle against triangle.
 usage: bash tools/clip.sh [room ...]   -> one line per clash, and source/look/clip.json"""
-import sys, json, math, runpy, io, contextlib, numpy as np; from pathlib import Path
+import sys, re, json, math, runpy, io, contextlib, numpy as np; from pathlib import Path
 a = sys.argv[sys.argv.index("--") + 1:]; sys.argv = [sys.argv[0], "--"]; T = Path(__file__).resolve().parent; M = T.parent; sys.path.insert(0, str(T))
 from mathutils.bvhtree import BVHTree; import bl, exhibits as X; G = runpy.run_path(str(T / "build.py"), run_name="clip"); Room, L = G["Room"], G["L"]; cur = ["arch"]; TOL = .008
 class Each(list):                                           # whatever is built while an item of this list is in hand belongs to that item
@@ -40,7 +40,7 @@ def cut(A, B):
         if not o_: return None
         o = o or o_
     q = np.array([A[0][a[i]].mean(0) for i, _ in o]); return q.mean(0), len(o), np.ptp(q, axis=0).max()
-OUT = []; SKIP = lambda a, b: a.startswith("rug") or b.startswith("rug") or a == b or {a, b} <= {"arch", "fittings", "lamp"} or "planter" in a + b and "pachira" in a + b   # a tree stands in its tub
+OUT = []; SKIP = lambda a, b: a.startswith("rug") or b.startswith("rug") or a == b or {a, b} <= {"arch", "fittings", "lamp"} or re.search("planter|_pot", a + b) and "pachira" in a + b   # a tree stands in its tub
 for r in L["rooms"]:
     if a and r["id"] not in a: continue
     cur[0] = "arch"

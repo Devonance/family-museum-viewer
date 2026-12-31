@@ -145,15 +145,21 @@ def _():
 def _():
     def b(B): PL(.66)(B); pole(B, 1.72); B.box((0, 1.38, 0), (.36, .035, .035), "fr_darkoak", bev=.01); B.lathe([(.05, 1.62), (.07, 1.66), (.066, 1.74), (.03, 1.79), (.001, 1.8)], (0, 0, 0), "fr_darkoak", 32); B.tube([(0, .95, .03), (0, .95, -.03)], .02, "fr_darkoak", 12)
     return load(C + "pikeman", drop="helmet", h=.8, at=(0, .8, 0), tris=16000, size=2048, name="pike", fn=tone(1, 1.5, .8)) + load(C + "pikeman", keep="helmet", h=.235, at=(0, 1.63, 0), tris=7000, name="pikeh", fn=tone(1, 1.5, .8)) + bench(b)
+LINEN = dict(b=[.56, .5, .4], r=.85, m=0)
+def linen_face(cap):                                        # head and hands become a plain linen figure, as in a museum; straps and buckles keep their colours
+    def f(c):
+        c = cap(c); h, w = c.shape[:2]; y, x = np.mgrid[0:h, 0:w]; x, y = x / w, y / h; r, b = c[..., 0], c[..., 2]; k = ((x > .165) & (x < .44) & (y < .47)) | ((r > .33) & (r - b > .1) & (b > r * .38) & (x < .62) & (y < .87)); L = c.mean(-1, keepdims=True)
+        return np.where(k[..., None], np.array([.78, .74, .66]) * (.94 + .12 * (L - .5)), c)
+    return f
 def civil(coat, trou, cap, nm):
     hem = lambda p: p[:, 2] < .93
-    return load(C + "union", k=.0098, centre=False, at=(0, .11, 0), tris=30000, size=1024, name=nm, isl=("Kit", lambda a, b: a[0] < -.3 and (a[0] + b[0]) / 2 < -.24), bend=lambda p: arms(p, (.17, 1.5), (.75, -.62), 26), fn={"Union": coat, ".": cap}, split=lambda k: (hem, trou) if "Union" in k else None) + bench(PL(.86))
+    return load(C + "union", k=.0098, centre=False, at=(0, .11, 0), tris=30000, size=1024, name=nm, isl=("Kit", lambda a, b: a[0] < -.3 and (a[0] + b[0]) / 2 < -.24), bend=lambda p: arms(p, (.17, 1.5), (.75, -.62), 26), fn={"Union": coat, "Head": linen_face(cap), ".": cap}, split=lambda k: (hem, trou) if "Union" in k else None) + bench(PL(.86))
 @piece("@union")
 def _(): return civil(blue_to((.34, .42, .70)), blue_to((.88, 1.06, 1.34)), blue_to((.36, .44, .72)), "union")
 @piece("@confederate")
 def _(): return civil(blue_to((1.17, 1.17, 1.15)), blue_to((1.33, 1.06, .74)), blue_to((1.1, 1.08, 1.02)), "confed")
 @piece("@wwii")
-def _(): return load(C + "wwii", k=.0088, drop="Base1|Grass|new_net", at=(0, .1, 0), tris=44000, size=1024, name="wwii", base={"laces": dict(b=[.1, .055, .03], r=.8, m=0), "Gun_metal": dict(b=[.045, .045, .05], r=.42, m=.8), "^Metal": dict(b=[.3, .27, .2], r=.45, m=.8)}) + bench(PL(.9))
+def _(): return load(C + "wwii", k=.0088, drop="Base1|Grass|new_net", at=(0, .1, 0), tris=44000, size=1024, name="wwii", base={"US_marine|l_hand": LINEN, "laces": dict(b=[.1, .055, .03], r=.8, m=0), "Gun_metal": dict(b=[.045, .045, .05], r=.42, m=.8), "^Metal": dict(b=[.3, .27, .2], r=.45, m=.8)}) + bench(PL(.9))
 # ---- things of their time, each on its own stand with a card
 G_ = dict(glass=1, b=[.8, .8, .8])
 def card(key, c, w=.27, lean=0):                            # the printed card: c the middle in y-up metres, lean in degrees back from upright
@@ -175,6 +181,7 @@ def low(key, parts, w, d, h=.12, m="plinth", at=None):      # a low platform for
 I = "pieces/in/"
 def L(name_, **a): return load(I + a.pop("src", name_), name=name_, **{**dict(tris=9000, size=1024), **a})
 DK = "fr_darkoak"
+def dull(n_, **a): return [(q, r if "t" not in r else {**r, "m": .45}) for q, r in L(n_, **{**dict(fn=lambda c: np.clip(c * 1.5 + .06, 0, 1)), **a})]          # old iron: light enough to see its shape in a dim room
 for k_, f_ in dict(
     # the 1900s
     phone30=lambda k: column(k, L(k, w=.34, keep="Object_4 ", at=(0, .95, 0), tris=9000)),
@@ -199,8 +206,8 @@ for k_, f_ in dict(
     grinder=lambda k: column(k, L(k, h=.52, at=(0, .9, 0), tris=12000), w=.44, h=.9),
     pocketwatch=lambda k: column(k, L(k, h=.085, tilt=-14, at=(0, 1.13, 0), tris=8000), w=.32, h=1.08, cover=.2) + bench(lambda B: B.box((0, 1.105, 0), (.09, .05, .05), "velvet", bev=.006)),
     windsor=lambda k: low(k, L(k, k=1, keep="Object_4 ", at=(.1, .12, 0), tris=9000), .95, .78, at=-.32),
-    springfield=lambda k: column(k, L(k, w=1.42, roll=4.5, at=(0, .955, 0), tris=11000) + bench(lambda B: [B.box((x, .92, 0), (.03, .07, .08), DK, bev=.006) for x in (-.36, .3)]), w=1.56, d=.36, h=.88, cover=.32),
-    saddle=lambda k: low(k, L(k, h=1.0, at=(.1, .34, 0), tris=13000) + bench(lambda B: [B.box((.1, .62, 0), (.05, 1.0, .05), DK, bev=.006), B.box((.1, 1.1, 0), (.5, .06, .1), DK, bev=.01), B.box((.1, .145, 0), (.5, .05, .4), DK, bev=.01)]), 1.05, .84, at=-.4),
+    springfield=lambda k: column(k, L(k, w=1.42, roll=4.5, at=(0, .925, 0), tris=11000, fn=lambda c: np.where((c.max(-1, keepdims=True) - c.min(-1, keepdims=True) < .09) & (c.min(-1, keepdims=True) > .3), L_(c) * (.36, .37, .39), tone(.9, .72)(c))) + bench(lambda B: [B.box((x, .92, 0), (.03, .07, .08), DK, bev=.006) for x in (-.36, .3)]), w=1.56, d=.36, h=.88, cover=.32),
+    saddle=lambda k: low(k, L(k, h=1.0, at=(.1, .34, 0), tris=13000, fn=lambda c: np.where((c.min(-1, keepdims=True) > .72), c * (.52, .36, .22), tone(.62, .55)(c))) + bench(lambda B: [B.box((.1, .62, 0), (.05, 1.0, .05), DK, bev=.006), B.box((.1, 1.1, 0), (.5, .06, .1), DK, bev=.01), B.box((.1, .145, 0), (.5, .05, .4), DK, bev=.01)]), 1.05, .84, at=-.4),
     rockinghorse=lambda k: low(k, L(k, w=.95, at=(.06, .12, -.03), tris=15000), 1.2, .66, at=-.48),
     stove=lambda k: low(k, L(k, k=1.1, yaw=180, drop="Arrow|Bread|Fire|Flame|Smoke|Text|Plane|Loaf", at=(.05, .1, 0), tris=12000), 1.4, .95, h=.1, at=-.6),
     conestoga=lambda k: low(k, L(k, w=1.9, yaw=90, drop="WoodenSign", at=(0, .5, 0), tris=34000), 2.1, .95, h=.5),
@@ -214,7 +221,7 @@ for k_, f_ in dict(
     earthglobe=lambda k: column(k, L(k, h=.62, at=(0, .55, 0), tris=11000), w=.7, h=.55),
     starglobe=lambda k: column(k, L(k, h=.62, at=(0, .55, 0), tris=11000), w=.7, h=.55),
     # the 1600s
-    chair17=lambda k: low(k, L(k, h=1.3, at=(.1, .12, 0), tris=12000), 1.05, .86, at=-.4, m=DK),
+    chair17=lambda k: low(k, L(k, h=1.3, at=(.1, .12, 0), tris=12000, base={"tissu": dict(b=[.052, .024, .014], r=.55, m=0)}), 1.05, .86, at=-.4, m=DK),
     astrolabe=lambda k: column(k, L(k, h=.24, tilt=-10, at=(0, .99, 0), tris=11000) + bench(lambda B: B.box((0, .972, 0), (.16, .045, .07), "velvet", bev=.006)), w=.38, cover=.36, m=DK),
     damloper=lambda k: column(k, L(k, h=.82, yaw=-140, at=(0, .8, 0), tris=24000), w=.72, d=.44, h=.8, cover=.9, m=DK),
     hourglass=lambda k: column(k, L(k, h=.26, at=(0, 1.0, 0), tris=10000, base={"2SG": G_}), w=.34, h=1.0, m=DK),
@@ -226,8 +233,8 @@ for k_, f_ in dict(
     sundial=lambda k: column(k, L(k, h=.12, at=(0, 1.06, 0), tris=8000), w=.32, h=1.06, cover=.22, m=DK),
     crossbow=lambda k: column(k, L(k, w=.74, tilt=22, at=(0, .88, 0), tris=8000) + bench(lambda B: B.box((0, .93, -.05), (.05, .16, .05), DK, bev=.005)), w=.94, d=.6, h=.86, cover=.46, m=DK),
     greenjug=lambda k: column(k, L(k, h=.31, at=(0, .97, 0), tris=7000), w=.4, h=.97, cover=.4, m=DK),
-    nasalhelm=lambda k: column(k, L(k, k=1, at=(0, 1.0, 0), tris=9000, base={"^material$": dict(b=[.25, .16, .09], r=.7, m=0)}), w=.42, h=1.0, cover=.56, m=DK),
-    saxonsword=lambda k: column(k, L(k, w=.92, roll=0, tilt=60, at=(0, .92, 0), tris=11000) + bench(lambda B: [B.box((x, .9, -.02), (.03, .12, .04), DK, bev=.005) for x in (-.24, .24)]), w=1.06, d=.4, h=.86, cover=.5, m=DK)).items(): PIECES["@" + k_] = (lambda f_=f_, k_=k_: f_(k_))
+    nasalhelm=lambda k: column(k, dull(k, k=1, fn=lambda c: c * 1.05, at=(0, 1.0, 0), tris=9000, base={"^material$": dict(b=[.25, .16, .09], r=.7, m=0)}), w=.42, h=1.0, cover=.56, m=DK),
+    saxonsword=lambda k: column(k, dull(k, w=.92, roll=0, tilt=90, at=(0, .96, 0), tris=11000) + bench(lambda B: [B.box((x, .9, -.02), (.03, .12, .04), DK, bev=.005) for x in (-.24, .24)]), w=1.06, d=.4, h=.86, cover=.5, m=DK)).items(): PIECES["@" + k_] = (lambda f_=f_, k_=k_: f_(k_))
 def stand(key, w, h=.1):                                   # a card on its stem, beside a figure
     x, z = -w / 2 - .13, w / 2 - .1; a = math.radians(40); note(key, h, 2)
     def b(B): B.lathe([(.085, 0), (.085, .014), (.016, .024), (.011, .034), (.011, .8)], (x, 0, z), "brass", 24); B.at((x, .82, z), (1, 0, 0), (0, math.cos(a), -math.sin(a)), (0, math.sin(a), math.cos(a))); B.box((0, 0, 0), (.295, .16, .012), "brass", bev=.003); B.at()
