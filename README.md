@@ -29,7 +29,7 @@ The building fills itself from data files. Change these, run the tools, and it b
 | `assets/data/content.json` | The people (`id`, `name`, dates, how they are related, life story, facts, pictures) and the stories |
 | `assets/pics/` | The pictures, one JPEG per picture id |
 | `tools/layout.py` | The rooms, and which people and stories hang in which room |
-| `assets/voices/` | One MP3 per story, named after its id. Stories without one are read by the browser's own voice |
+| `assets/voices/` | One MP3 per story, named after its id. Every story, life and room has one, read by Kokoro (`tools/voices.py`, on the graphics card or the processor) |
 | `docs/voice-scripts/` | The words of every recording as plain text, ready for another voice such as ElevenLabs |
 | `assets/map/` | A photograph of every room for the 3D map, made by `tools/mapshots.mjs` |
 | `assets/data/search.*` | The search by meaning, made by `tools/search.py` with [Ollama](https://ollama.com/) and its `embeddinggemma` model |

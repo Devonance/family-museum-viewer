@@ -4,11 +4,11 @@ Every text the museum reads aloud, one plain text file for each recording. `list
 
 | Folder | What | Files | Characters |
 |---|---|---|---|
-| `guide/` | Rooms, floors and the dedication | 54 | 7,471 |
-| `story/` | The stories on the walls | 522 | 248,203 |
-| `life/` | The lives of the people | 925 | 1,364,953 |
+| `guide/` | Rooms, floors and the dedication | 59 | 8,110 |
+| `story/` | The stories on the walls | 522 | 248,074 |
+| `life/` | The lives of the people | 1043 | 1,368,724 |
 
-The guide and the stories are recorded with Kokoro, which runs on this computer. The lives have no recording yet: the visitor's own device reads them.
+Everything is recorded with Kokoro (`python tools/voices.py`), on the graphics card if there is one and otherwise on the processor. A name ending in `_x` is the version for visitors who are not the owner of the tree.
 
 ## Using another voice, such as ElevenLabs
 

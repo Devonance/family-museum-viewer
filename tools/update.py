@@ -15,7 +15,7 @@ if __name__ == "__main__":
         if (M / f"tools/{f}.py").exists(): go(sys.executable, f"tools/{f}.py")
     new, old = marks(), json.loads(H.read_text()) if H.exists() else {}; do = [k for k in new if new[k] != old.get(k)]; print(len(do), "rooms to light again:", *do)
     if do: go(BASH, "tools/build.sh", S, *do); go(sys.executable, "tools/shrink.py"); H.write_text(json.dumps(new))
-    if (M / "tools/voices_text.mjs").exists(): go("node", "tools/voices_text.mjs"); go(sys.executable, "tools/voices.py", "--index")
+    if (M / "tools/voices_text.mjs").exists(): go("node", "tools/voices_text.mjs"); PY = next((q for q in (M / "source/voice_env/Scripts/python.exe", M / "source/voice_env/bin/python") if q.exists()), sys.executable); go(PY, "tools/voices.py"); go(sys.executable, "tools/voices.py", "--index")          # reads aloud what is new or changed, on the graphics card or the processor
     go(sys.executable, "tools/search.py")                    # search by meaning (needs Ollama; without it the search goes by words)
     if do: print("For the 3D map: start tools/serve.py and run  node tools/mapshots.mjs", *do)
     go(sys.executable, "tools/credits.py"); print("Done. Open the museum to look, then run tools/publish.py to put it on the web.")

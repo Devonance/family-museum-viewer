@@ -1,14 +1,15 @@
-import { voice } from './who.js';
+import { who } from './who.js';
 // Music that changes with the century, the story voices, footsteps and fires.
 import { D } from './data.js';
 const ERA = [{ lp: 18000, hp: 20, g: 1 }, { lp: 5200, hp: 140, g: .95 }, { lp: 7500, hp: 60, g: .9 }, { lp: 6000, hp: 90, g: .8 }, { lp: 3800, hp: 60, g: .75 }, { lp: 2600, hp: 40, g: .7 }, { lp: 700, hp: 30, g: .7 }];   // until every floor has its own track, one track is coloured by its age
+const HUSH = 'data:audio/wav;base64,UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YRAAAAAAAAAAAAAAAAAAAAAAAAAA';                 // eight samples of silence
 export class Sound {
-  constructor() { this.on = localStorage.getItem('fm.sound') !== 'off'; this.vol = +(localStorage.getItem('fm.music') ?? .35); this.cur = null; this.tracks = new Map(); }
+  constructor() { this.on = localStorage.getItem('fm.sound') !== 'off'; this.vol = +(localStorage.getItem('fm.music') ?? .35); this.cur = null; this.tracks = new Map(); this.vox = this.on; }
   async start() {
-    if (this.c) return this.c.resume(); this.c = new (window.AudioContext || window.webkitAudioContext)(); const c = this.c; this.out = c.createGain(); this.out.connect(c.destination); this.out.gain.value = this.on ? 1 : 0; this.mus = c.createGain(); this.mus.gain.value = this.vol; this.duck = c.createGain(); this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 18000; this.hp = c.createBiquadFilter(); this.hp.type = 'highpass'; this.hp.frequency.value = 20; this.lp.connect(this.hp).connect(this.duck).connect(this.mus).connect(this.out); this.fx = c.createGain(); this.fx.gain.value = .5; this.fx.connect(this.out);
+    this.wake(); if (this.c) return this.c.state === 'running' ? undefined : void this.c.resume().catch(() => {}); const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { this.c = new AC(); } catch { return; } const c = this.c; this.out = c.createGain(); this.out.connect(c.destination); this.out.gain.value = this.on ? 1 : 0; this.mus = c.createGain(); this.mus.gain.value = this.vol; this.duck = c.createGain(); this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 18000; this.hp = c.createBiquadFilter(); this.hp.type = 'highpass'; this.hp.frequency.value = 20; this.lp.connect(this.hp).connect(this.duck).connect(this.mus).connect(this.out); this.fx = c.createGain(); this.fx.gain.value = .5; this.fx.connect(this.out);
     const n = c.sampleRate, b = this.noise = c.createBuffer(1, n * 2, n), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const f = c.createBufferSource(); f.buffer = b; f.loop = true; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = .5; this.fire = c.createGain(); this.fire.gain.value = 0; f.connect(bp).connect(this.fire).connect(this.fx); f.start(); try { this.list = await (await fetch(D.config.music)).json(); } catch { this.list = null; } if (this.last) this.room(this.last);
   }
-  toggle() { this.on = !this.on; localStorage.setItem('fm.sound', this.on ? 'on' : 'off'); if (this.c) this.out.gain.setTargetAtTime(this.on ? 1 : 0, this.c.currentTime, .1); if (this.v) this.v.muted = !this.on; if (!this.on) speechSynthesis?.cancel(); return this.on; }
+  toggle() { this.on = !this.on; localStorage.setItem('fm.sound', this.on ? 'on' : 'off'); if (this.c) this.out.gain.setTargetAtTime(this.on ? 1 : 0, this.c.currentTime, .1); this.vox = this.on; if (this.v) this.v.muted = !this.on; return this.on; }
   volume(v) { this.vol = v; localStorage.setItem('fm.music', v); if (this.c) this.mus.gain.setTargetAtTime(v, this.c.currentTime, .1); }
   room(r) {                                                 // crossfade; every track shares a tempo and a key, so the new one takes over at the same place in the bar
     this.last = r; if (!this.c || !this.list) return; const L = this.list, e = ERA[r.lv], t = this.c.currentTime, own = L.rooms?.[r.id] || L.levels?.[r.lv], u = own || L.theme; const age = own ? ERA[0] : e; this.lp.frequency.setTargetAtTime(age.lp, t, 1.2); this.hp.frequency.setTargetAtTime(age.hp, t, 1.2); if (!u || u === this.cur) return;
@@ -23,12 +24,16 @@ export class Sound {
     (back ? [880, 659.3, 440, 293.7] : [293.7, 349.2, 659.3, 880]).forEach((fr, i) => { const u = t + T * .5 + i * T * .36; for (const [k, v] of [[1, .075], [2.01, .028], [3.02, .012]]) { const o = c.createOscillator(), a = c.createGain(); o.frequency.value = fr * k; a.gain.setValueAtTime(0, u); a.gain.linearRampToValueAtTime(v, u + .02); a.gain.exponentialRampToValueAtTime(.0003, u + 2.6 / k); o.connect(a).connect(this.fx); o.start(u); o.stop(u + 2.7); } });
   }
   nearFire(d) { if (this.c) this.fire.gain.setTargetAtTime(d < 6 ? .35 * (1 - d / 6) ** 2 * (.6 + Math.random() * .8) : 0, this.c.currentTime, .08); }
-  has(id) { return !!D.voices[voice(id)]; }
-  say(id, text, done) { id = voice(id);                                     // a recorded voice if there is one, otherwise the device's own
-    this.hush(); this.end = done; const f = D.voices[id]; if (this.c) this.duck.gain.setTargetAtTime(.25, this.c.currentTime, .3); const fin = () => { const e = this.end; this.hush(); e?.(); };
-    if (f) { const a = this.v = new Audio((D.config.voices || '') + (f.f || f)); a.muted = !this.on; a.onended = fin; a.onerror = fin; a.play().catch(fin); return true; }
-    if (!('speechSynthesis' in window) || !text) { fin(); return false; } const parts = text.match(/[^.!?]+[.!?]*/g) || [text]; let i = 0; const run = this.tts = {}; const next = () => { if (this.tts !== run) return; if (i >= parts.length) return fin(); const u = new SpeechSynthesisUtterance(parts[i++]); u.lang = 'en-US'; u.rate = .95; u.volume = this.on ? 1 : 0; u.onend = next; u.onerror = fin; speechSynthesis.speak(u); }; next(); return true;
+  file(id) { const V = D.voices, f = !who.me && V[id + '_x'] || V[id]; return f && (f.f || f); }          // a text that says "you" was read twice: for the owner of the tree, and for everybody else
+  has(id) { return !!this.file(id); }
+  // One player for every story. Phones only let a page speak through a player that was first started by a tap, so the way in starts it with a moment of silence.
+  wake() { if (this.awake || this.v) return; const a = this.player ??= new Audio(); if (!a.src) a.src = HUSH; a.play().then(() => { this.awake = true; }).catch(() => {}); }
+  ask() { this.vox = true; this.start(); }                  // somebody pressed "listen": the voice speaks, also when the music is switched off
+  say(id, text, done) {
+    this.hush(); this.end = done; const f = this.file(id), fin = () => { const e = this.end; this.hush(); e?.(); }; if (!f) { console.warn('no recording for', id); this.trouble?.('This one has not been read aloud yet.'); fin(); return false; }
+    if (this.c) this.duck.gain.setTargetAtTime(.25, this.c.currentTime, .3); const a = this.v = this.player ??= new Audio(); a.src = (D.config.voices || '') + f; a.muted = !this.vox; a.onended = fin; a.onerror = () => { this.trouble?.('The voice could not be loaded. Please try again.'); fin(); };
+    const go = () => a.play().then(() => { this.awake = true; }).catch(e => { if (this.v !== a || e.name === 'AbortError') return; if (e.name !== 'NotAllowedError') return a.onerror?.(); this.trouble?.('Tap the screen once to hear the voice.'); addEventListener('pointerup', () => { if (this.v === a && a.paused) go(); }, { once: true }); }); go(); return true;
   }
-  get talking() { return !!(this.v || this.tts); }
-  hush() { this.end = null; if (this.v) { this.v.onended = this.v.onerror = null; this.v.pause(); this.v = null; } this.tts = null; if ('speechSynthesis' in window) speechSynthesis.cancel(); if (this.c) this.duck.gain.setTargetAtTime(1, this.c.currentTime, .8); }
+  get talking() { return !!this.v; }
+  hush() { this.end = null; if (this.v) { const a = this.v; a.onended = a.onerror = null; a.pause(); this.v = null; } if (this.c) this.duck.gain.setTargetAtTime(1, this.c.currentTime, .8); }
 }
