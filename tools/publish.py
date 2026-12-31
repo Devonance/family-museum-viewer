@@ -4,7 +4,7 @@ import json, re, shutil, subprocess, sys; from pathlib import Path
 M = Path(__file__).resolve().parent.parent; S = M / "site"; S.mkdir(exist_ok=True); PRIV = json.loads((M / "source/publish.json").read_text(encoding="utf-8")) if (M / "source/publish.json").exists() else {}
 SKIP = set(PRIV.get("leave_out", [])); BAD = [re.compile(b) for b in PRIV.get("must_not_appear", [])]          # this family's own list stays on this computer
 def wanted():
-    for p in ["index.html", "config.json", "README.md", "CREDITS.md", "Open museum.bat", ".nojekyll", *[q for d in ("src", "tools", "docs", "assets") for q in (M / d).rglob("*")]]:
+    for p in ["index.html", "config.json", "README.md", "CREDITS.md", "Open museum.bat", ".nojekyll", *[q for d in ("src", "vendor", "tools", "docs", "assets") for q in (M / d).rglob("*")]]:
         p = M / p; r = p.relative_to(M).as_posix()
         if not p.is_file() or "__pycache__" in r or r in SKIP or p.suffix in (".npy", ".log") or (r.startswith("assets/tex/") and p.suffix == ".jpg"): continue
         yield p, r
@@ -23,6 +23,7 @@ def main():
         if Path(r).suffix in (".js", ".mjs", ".json", ".py", ".md", ".html", ".css", ".txt", ".csv", ".sh", ".bat"):
             t = (S / r).read_text(encoding="utf-8", errors="replace"); bad += [f"{r}: {b.pattern} ({t[max(0, m.start() - 30):m.end() + 30]!r})" for b in BAD for m in [b.search(t)] if m]
     print(len(keep), "files,", new, "new or changed,", round(size / 1e6), "MB"); print("too big for GitHub:", big or "none"); print("must not go out:", *(bad or ["nothing found"]), sep="\n  ")
+    miss = [f"{r} needs {q}" for r in keep if r == "index.html" or r.startswith(("src/", "vendor/")) for q in re.findall(r"""(?:from|import|src=|href=)\s*\(?["'](\.{0,2}/?[\w./-]+\.(?:js|css))["']""", (S / r).read_text(encoding="utf-8", errors="replace")) if not q.startswith("three/") and not ((S / r).parent / q).exists()]; print("files that are missing:", *(miss or ["none"]), sep="\n  "); bad += miss
     if bad or big or size > 950e6: sys.exit("Not published.")
     if "--push" in sys.argv:
         g = lambda *a: subprocess.run(["git", "-C", str(S), *a], check=True)
