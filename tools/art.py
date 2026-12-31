@@ -39,7 +39,7 @@ def story(s, w, h):
         if len(T) * lh <= room: break
     q = int(room // lh)
     if len(T) > q: T = T[:q]; T[-1] = T[-1][:-2].rstrip(" ,.") + " …"
-    for t in T: d.text((m, y), t, font=f, fill="#33291b"); y += lh
+    for t in T: d.text((m, y), t, font=f, fill="#140d06"); y += lh
     return im
 def board(a, b, w, h, dark=False):
     im = Image.new("RGB", (w, h), "#3a2c1d" if dark else "#efe6cf"); d = ImageDraw.Draw(im); m = w * .07; ink = "#f3e7cb" if dark else "#2a2118"; y = h * .12

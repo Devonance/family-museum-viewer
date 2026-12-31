@@ -31,25 +31,36 @@ def metal(name, S=1024, seed=1, scratch=1.0, wear=.0, under=(0, 0, 0), pits=.0, 
     ro = np.clip(.62 + (cl - .5) * .5 + sc * .35 + w * .5 + pt * .4 + (g * .03 if grain else 0), 0, 1); Image.fromarray((np.dstack([1 - .5 * pt - .2 * w, ro, 1 - w]) * 255).astype("uint8")).save(O / f"{name}_arm.jpg", quality=92); np.save(O / f"{name}_h.npy", (np.clip(h, 0, 1) * 255).astype(np.uint8))
 if not (O / "enamel_h.npy").exists(): metal("enamel", seed=71, scratch=.10, pits=.05)
 if not (O / "steelw_h.npy").exists(): metal("gilt", seed=11, scratch=.4, wear=.30, under=(150, 62, 40)); metal("steelw", seed=21, scratch=1.4, pits=.22, grain=1); metal("brassw", seed=31, scratch=1.1, pits=.14); metal("ironw", seed=41, scratch=.3, pits=.42); metal("lacquer", seed=51, scratch=.7, wear=.18, under=(110, 80, 60))
-NEUTRAL = {"velour_velvet"}
-BIG = {MATS[k][0] for k in MATS if k.startswith(("fl_", "cobble", "paving", "flag", "ext_brick"))}
+# a photograph of a surface has its own colour and shade. Here: how light it should be on average (0 to 255) and how much of its colour stays, so that the tint in mats.py gives the true colour
+TONE = dict(velour_velvet=(205, 0), beige_wall_001=(218, 0), plastered_wall_04=(226, .1), clay_plaster=(214, .1), plaster001=(230, .3), plaster003=(226, .3), cotton_jersey=(214, 0), marble_01=(222, .35), stone_fine=(None, .8), white_planks_clean=(226, .3), wood_floor_worn=(132, .55), old_wooden_floor_02=(88, .55), herringbone_parquet=(140, .6), oak_veneer_01=(148, .62), black_walnut_veneer_01=(None, .75), dark_wooden_planks=(98, .6), rough_wood=(128, .7), woodfloor064=(118, .5), woodfloor070=(100, .55), woodfloor025=(88, .7), woodfloor014=(92, .8), planks033a=(138, .65), planks037a=(98, .75), planks023a=(118, .8), wood_planks=(124, .55), old_planks_02=(116, .8), brown_floor_tiles=(None, .7), checkered_pavement_tiles=(118, .5), red_brick_03=(None, .8), brick_wall_006=(None, .55), bricks097=(112, .9), floor_tiles_02=(150, .8), floor_tiles_04=(170, .3), tiles131=(None, .8), tiles013=(None, .7))
+ROWS = dict(wood_planks=[0, 280, 512, 760, 969, 1179, 1426, 1634, 1844, 2048])          # boards whose ends all lie in one line: every row is shifted along, so that the joints are staggered (rows out of 2048)
+def rows(n, im):
+    if n not in ROWS: return im
+    a = np.asarray(im).copy(); q = im.height / 2048; g = np.random.default_rng(3)
+    for y0, y1 in zip(ROWS[n], ROWS[n][1:]): k = int(g.uniform(.08, .92) * im.width); a[round(y0 * q):round(y1 * q)] = np.roll(a[round(y0 * q):round(y1 * q)], k, 1)
+    return Image.fromarray(a)
+def tone(im, m, sat):
+    a = np.asarray(im, float) / 255; a = np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4); l = (a @ np.array([.2126, .7152, .0722]))[..., None]; a = np.maximum(l + (a - l) * sat, 0)
+    if m: v = m / 255; a *= ((v + .055) / 1.055) ** 2.4 / l.mean()
+    a = np.where(a > .8, .8 + .2 * np.tanh((a - .8) / .2), a); return Image.fromarray((np.where(a <= .0031308, a * 12.92, 1.055 * np.maximum(a, 1e-9) ** (1 / 2.4) - .055) * 255 + .5).clip(0, 255).astype("uint8"))
+BIG = {MATS[k][0] for k in MATS if k.startswith(("fl_", "cobble", "paving", "flag", "ext_brick"))} - {"tiles013", "tiles012", "tiles055"}; NEW = set(sys.argv[1:]) - {"--force"}          # name textures to make only those again
 def one(t):
-    drawn = t[0] == "@"; n = t.lstrip("@"); s = 2048 if t in BIG and not drawn else 1024; D = O if drawn else M / "source/tex" / n; f = lambda a: D / (f"{n}_{a}.jpg" if drawn else f"{a}.jpg"); im = Image.open(f("col")).convert("RGB"); sz = min(s, im.width)
+    drawn = t[0] == "@"; n = t.lstrip("@"); s = 2048 if t in BIG and not drawn else 1024; D = O if drawn else M / "source/tex" / n; f = lambda a: D / (f"{n}_{a}.jpg" if drawn else f"{a}.jpg"); im = rows(n, Image.open(f("col")).convert("RGB")); sz = min(s, im.width)
     if im.width > sz: im = im.resize((sz, sz * im.height // im.width), Image.LANCZOS)
-    if n in NEUTRAL: g = np.asarray(im.convert("L"), float); im = Image.fromarray(np.clip(g * 205 / g.mean(), 0, 255).astype("uint8")).convert("RGB")          # so that the tint alone gives the colour
+    if n in TONE: im = tone(im, *TONE[n])
     a = np.asarray(im.resize((64, 64)), float) / 255; mean = (np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4)).mean((0, 1)).tolist(); out = [O / f"{n}_{k}.webp" for k in "cnr"]
-    if all(o.exists() for o in out) and "--force" not in sys.argv: return t, mean, True
-    im.save(out[0], quality=80, method=5); N = Image.open(f("nor")).convert("RGB").resize((1024, 1024 * im.height // im.width), Image.LANCZOS); N = np.asarray(N); hf = f("hgt")
-    H = np.load(O / f"{n}_h.npy").astype(float) / 255 if (O / f"{n}_h.npy").exists() else np.asarray(Image.open(hf).convert("L").resize((N.shape[1], N.shape[0]), Image.LANCZOS), float) / 255 if hf.exists() else height(N); lo, hi = np.percentile(H, [.5, 99.5]); H = np.clip((H - lo) / (hi - lo + 1e-6), 0, 1)
+    if all(o.exists() for o in out) and "--force" not in sys.argv and n not in NEW: return t, mean, True
+    im.save(out[0], quality=80, method=5); N = rows(n, Image.open(f("nor")).convert("RGB")).resize((1024, 1024 * im.height // im.width), Image.LANCZOS); N = np.asarray(N); hf = f("hgt")
+    H = np.load(O / f"{n}_h.npy").astype(float) / 255 if (O / f"{n}_h.npy").exists() else np.asarray(rows(n, Image.open(hf).convert("L")).resize((N.shape[1], N.shape[0]), Image.LANCZOS), float) / 255 if hf.exists() else height(N); lo, hi = np.percentile(H, [.5, 99.5]); H = np.clip((H - lo) / (hi - lo + 1e-6), 0, 1)
     if H.shape != N.shape[:2]: H = np.asarray(Image.fromarray((H * 255).astype("uint8")).resize((N.shape[1], N.shape[0])), float) / 255
     Image.fromarray(np.dstack([N[..., 0], N[..., 1], (H * 255).astype("uint8")])).save(out[1], quality=88, method=5)
-    if f("arm").exists(): R = Image.open(f("arm")).convert("RGB").resize((512, 512 * im.height // im.width), Image.LANCZOS)
+    if f("arm").exists(): R = rows(n, Image.open(f("arm")).convert("RGB")).resize((512, 512 * im.height // im.width), Image.LANCZOS)
     else:
         from scipy import ndimage as nd; ao = np.clip(1 - 2.2 * np.maximum(0, nd.gaussian_filter(H, 9, mode="wrap") - H), .3, 1); l = np.asarray(im.convert("L").resize((N.shape[1], N.shape[0])), float) / 255; ro = np.clip(.82 - .25 * (nd.gaussian_filter(l, 2) - l.mean()) + .12 * (1 - H), .3, 1); R = Image.fromarray((np.dstack([ao, ro, ao * 0]) * 255).astype("uint8")).resize((512, 512), Image.LANCZOS)
     R.save(out[2], quality=76, method=5); return t, mean, True
-names = sorted({v[0] for v in MATS.values() if v[0]})
+names = sorted({v[0] for v in MATS.values() if v[0] and not v[0].startswith("@rug_")})          # the carpets are made by rugs.py
 with cf.ThreadPoolExecutor(10) as ex: info = {t: (m, r) for t, m, r in ex.map(one, names)}
-lin = lambda h: [(lambda v: v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4)]
+info.update({f"@rug_{k}": (v["b"], True) for k, v in json.loads((M / "source/rugs/rugs.json").read_text()).items()}); lin = lambda h: [(lambda v: v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4)]
 out = {}
 for k, (t, tile, tint, rough, metal_, rel) in MATS.items(): m, r = info.get(t, ([1, 1, 1], False)); out[k] = dict(t=t.lstrip("@"), s=tile, c="#" + tint, r=rough, m=metal_, n=rel, a=int(r), b=[round(min(.9, a * b), 4) for a, b in zip(m, lin(tint))])
 json.dump(out, open(M / "assets/data/mats.json", "w"), separators=(",", ":")); print(len(out), "surfaces,", len(names), "textures,", round(sum(f.stat().st_size for f in O.glob("*.webp")) / 1e6, 1), "MB")

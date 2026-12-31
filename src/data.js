@@ -10,7 +10,7 @@ export async function loadData() {
   [D.config, D.layout, D.content, D.mats, D.art, D.voices, D.views] = await Promise.all([get('config.json'), get('assets/data/layout.json'), get('assets/data/content.json'), get('assets/data/mats.json'), get('assets/data/art.json'), get('assets/voices/voices.json', {}), get('assets/views/views.json', {})]);
   for (const p of D.content.people) { P.set(p.id, p); if (p.n != null && !N.has(p.n)) N.set(p.n, p); }
   for (const s of D.content.stories) S.set(s.id, { id: s.id, t: s.t, sub: s.sub || '', x: s.x, src: s.src || '', of: s.of || [], isNew: false });
-  for (const s of D.layout.stories2 || []) S.set(s.id, { id: s.id, t: s.title, sub: [s.place, s.year].filter(Boolean).join(', '), x: s.told, src: (s.sources || []).join('; '), of: (s.n || []).map(n => N.get(n)?.id).filter(Boolean), isNew: s.new, st: s.status });
+  for (const s of D.layout.stories2 || []) S.set(s.id, { id: s.id, t: s.title, sub: [s.place, s.year].filter(Boolean).join(', '), x: s.told, src: (s.sources || []).join('; '), of: [...(s.who || []), ...(s.n || []).map(n => N.get(n)?.id).filter(Boolean)], isNew: s.new, st: s.status });
   for (const r of D.layout.rooms) { R.set(r.id, r); r.H = r.style === 'greathall' ? 4.6 : r.h; for (const h of r.hang) { h.room = r; if (!HUNG.has(h.p)) HUNG.set(h.p, []); HUNG.get(h.p).push(h); } }
   for (const l of HUNG.values()) l.sort((a, b) => b.big - a.big); init(P, N, D.config, D.layout.rooms);
 }

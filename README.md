@@ -9,7 +9,7 @@ You start in the street, go in between the columns, and find a living oak in the
 | | Computer | Phone or tablet |
 |---|---|---|
 | Walk | Click the floor, or use the arrow keys or W A S D | Tap the floor, or hold the arrows |
-| Look around | Drag with the mouse | Drag with a finger |
+| Look around | Move the mouse, or rest it near the side of the window to keep turning (Help switches this off); dragging works too | Drag with a finger |
 | See a picture, read a story, sit down, work something | Click it | Tap it |
 | Be shown around | **Guided walk** | **Guided walk** |
 | Tell the museum who you are | Type your name at the door. Family members answer one question, and every label then says how that person is related to **them**. Change it under **Help** | the same |

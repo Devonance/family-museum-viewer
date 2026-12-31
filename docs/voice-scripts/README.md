@@ -4,9 +4,9 @@ Every text the museum reads aloud, one plain text file for each recording. `list
 
 | Folder | What | Files | Characters |
 |---|---|---|---|
-| `guide/` | Rooms, floors and the dedication | 54 | 7,214 |
-| `story/` | The stories on the walls | 419 | 166,525 |
-| `life/` | The lives of the people | 925 | 1,364,255 |
+| `guide/` | Rooms, floors and the dedication | 54 | 7,321 |
+| `story/` | The stories on the walls | 519 | 245,784 |
+| `life/` | The lives of the people | 925 | 1,364,424 |
 
 The guide and the stories are recorded with Kokoro, which runs on this computer. The lives have no recording yet: the visitor's own device reads them.
 

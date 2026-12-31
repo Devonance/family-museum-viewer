@@ -21,6 +21,7 @@ export class Ground {
     const f = D.layout.front; if (!f) return 0; const m = f.mark, up = (e, t) => f.low * Math.min(1, Math.max(0, (z - e) / (t - e))); if (Math.abs(x) < f.half + .2 && z < f.foot) return up(f.top, f.foot); if (m && z > m.foot && Math.abs(x) < m.half + .2) return up(m.edge, m.foot); return f.low;
   }
   flat(x, z, l) {
+    if (!l && z > 23.3 && z < 46.9 && Math.abs(x) > 24) return false;          // the street ends in the fog
     let ok = false; for (const r of this.byLv[l] || []) if (x > r.rect[0] + RAD && x < r.rect[2] - RAD && z > r.rect[1] + RAD && z < r.rect[3] - RAD) { ok = true; break; } if (!ok) for (const p of this.pass[l] || []) if (x > p[0] && x < p[2] && z > p[1] && z < p[3]) { ok = true; break; } if (!ok) return false;
     if (z < -9.2 && Math.abs(x) < 8.75) { if (l > 0 && x > -3 - RAD - .1 && x < -.3 + RAD && z > -17.8 - RAD - .1 && z < -12) return false; if (l < 6) { if (x > .3 - RAD && x < 3 + RAD && z < -12.05 && z > -17.9) { const h = 3.5 * (-12 - z) / 5.8; if (h < 2.25) return false; } } if (Math.abs(Math.abs(x) - 6) < .13 + RAD * .6 && Math.abs(z + 17.9) < .13 + RAD * .6 && l < 6) return false; }
     if (l < 3 && Math.abs(x - this.lift.x) < 1.0 + RAD * .7 && Math.abs(z - this.lift.z) < 1.0 + RAD * .7) return false;

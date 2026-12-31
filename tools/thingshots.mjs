@@ -1,0 +1,11 @@
+// A small picture of every thing in the museum for the "Go to" list. -> assets/things/<piece>.webp and assets/things/_<kind>.webp for the ones that work
+// node tools/thingshots.mjs [name ...]     (needs tools/serve.py on port 8123, and Playwright: set PLAYWRIGHT to its index.mjs if it is not installed here)
+import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
+const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright'), only = process.argv.slice(2), port = process.env.PORT || 8123, dir = 'assets/things'; fs.mkdirSync(dir, { recursive: true });
+const b = await chromium.launch({ channel: 'chromium', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 420, height: 480 } }); p.on('pageerror', e => console.log('ERROR', e.message));
+await p.goto(`http://127.0.0.1:${port}/?shot&q=high&nohud#x=0&z=6.6&y=0&yaw=0`); await p.waitForFunction('window.app&&app.booted', null, { timeout: 90000 });
+const L = await p.evaluate(`(async () => { const { D } = await import('/src/data.js'), X = window.X = await import('/src/exhibits.js'); window.DD = await import('/src/data.js'); const o = {}; for (const x of D.layout.exhibits) if (X.nameOf(x)) o[x.k === 'piece' ? x.m : '_' + x.k] ??= x; return Object.entries(o); })()`);
+for (const [n, x] of L) { if (only.length && !only.includes(n)) continue;
+  await p.evaluate(x => { const r = DD.R.get(x.room), a = x.a * Math.PI / 180, n = [1.6, 1.3, 2, 1, 2.6].map(d => app.ground.near(x.x + Math.sin(a) * d, x.z + Math.cos(a) * d, r.y)).find(n => n && app.ground.room(n.x, n.z, n.y) === r) || app.ground.near(x.x, x.z, r.y); app.view.off(); app.pos.set(n.x, n.y, n.z); app.look(Math.atan2(n.x - x.x, n.z - x.z), -.1); }, x);
+  await p.waitForTimeout(500); await p.waitForFunction('app.ready', null, { timeout: 30000 }).catch(() => console.log('slow', n)); await p.evaluate(x => app.view.ex(x, DD.R.get(x.room), X.reach(x)), x); await p.waitForTimeout(1500); await p.screenshot({ path: `${dir}/${n}.png` }); }
+await b.close(); execFileSync('python', ['-c', "import glob,os;from PIL import Image\nfor f in glob.glob('assets/things/*.png'):\n i=Image.open(f).convert('RGB').resize((210,240),Image.LANCZOS);i.save(f[:-3]+'webp',quality=78);os.remove(f)"]); console.log(L.length, 'things');

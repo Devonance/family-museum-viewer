@@ -30,7 +30,7 @@ class Build:
         c, d = V(*c), V(*d) / 2; co, si = math.cos(math.radians(ry)), math.sin(math.radians(ry)); X, Y, Z = V(co, 0, -si), V(0, 1, 0), V(si, 0, co)
         for n, h, a, ha, b, hb, k in ((X, d[0], -Z, d[2], Y, d[1], "e"), (-X, d[0], Z, d[2], Y, d[1], "w"), (Z, d[2], X, d[0], Y, d[1], "s"), (-Z, d[2], -X, d[0], Y, d[1], "n"), (Y, d[1], X, d[0], -Z, d[2], "t"), (-Y, d[1], X, d[0], Z, d[2], "b")):
             if k in skip: continue
-            L = max(ha, hb) == ha                           # grain runs along the long side
+            L = max(ha, hb) == ha or (mat in COURSED and k in "nsew")   # grain runs along the long side; bricks always lie flat
             nu, nv = max(1, round(2 * ha / seg)), max(1, round(2 * hb / seg)); o = c + n * h - a * (ha - bev) - b * (hb - bev); A, B = a * 2 * (ha - bev), b * 2 * (hb - bev)
             P = [[o + A * i / nu + B * j / nv for j in range(nv + 1)] for i in range(nu + 1)]; q = float(c @ V(.37, .71, .53)); U = [[((2 * ha * i / nu + q, 2 * hb * j / nv + q) if L else (2 * hb * j / nv + q, 2 * ha * i / nu + q)) for j in range(nv + 1)] for i in range(nu + 1)]; s.grid(P, U, mat, flip=True)
         if bev:                                             # chamfers on the twelve edges
@@ -42,6 +42,9 @@ class Build:
                         e = ax[i] * 2 * (d[i] - bev); p = c - ax[i] * (d[i] - bev); p1 = p + ax[j] * sj * d[j] + ax[k] * sk * (d[k] - bev); p2 = p + ax[j] * sj * (d[j] - bev) + ax[k] * sk * d[k]
                         if sj * sk < 0: p1, p2 = p2, p1
                         n = max(1, round(2 * d[i] / seg)); s.grid([[p1 + e * t / n, p2 + e * t / n] for t in range(n + 1)], [[(2 * d[i] * t / n, 0), (2 * d[i] * t / n, bev * 1.4)] for t in range(n + 1)], mat)
+            for sx in (-1, 1):                              # and the little triangles at the eight corners
+                for sy in (-1, 1):
+                    for sz in (-1, 1): e = X * sx * (d[0] - bev) + Y * sy * (d[1] - bev) + Z * sz * (d[2] - bev); q = [c + e + X * sx * bev, c + e + Y * sy * bev, c + e + Z * sz * bev]; s.add(q if sx * sy * sz > 0 else q[::-1], [[0, 1, 2]], [[(0, 0), (bev, 0), (0, bev)]], mat)
     def rail(s, O, D, A, B, L, prof, mat, m0=0, m1=0, seg=.5, caps=False):  # profile (a, b) swept along D; ends mitred by m * a
         O, D, A, B = V(*O), unit(D), unit(A), unit(B); n = max(1, round(L / seg)); q = np.concatenate([[0], np.cumsum([math.dist(p, r) for p, r in zip(prof, prof[1:])])]); P, U = [], []
         for i in range(n + 1): t = i / n; P.append([O + D * ((m0 * a) * (1 - t) + (L - m1 * a) * t) + A * a + B * b for a, b in prof]); U.append([(L * t + O[0] * .3 + O[2] * .7, w) for w in q])
@@ -72,6 +75,7 @@ class Build:
     def mesh(s, name, sharp=38):
         me = bpy.data.meshes.new(name); v = np.concatenate(s.v); me.from_pydata(np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).tolist(), [], s.f); uv = me.uv_layers.new(name="uv"); uv.data.foreach_set("uv", np.array([c for f in s.uv for c in f], np.float32).ravel())
         me.polygons.foreach_set("material_index", np.array(s.m, np.int32)); me.polygons.foreach_set("use_smooth", np.ones(len(s.f), bool)); weld(me); me.set_sharp_from_angle(angle=math.radians(sharp)); return me
+COURSED = {"firebrick", "stonefire", "ext_brick", "buff", "travertine", "gardenbrick", "limestone"}
 def weld(me, d=1e-5):
     import bmesh; b = bmesh.new(); b.from_mesh(me); bmesh.ops.remove_doubles(b, verts=b.verts, dist=d); b.to_mesh(me); b.free()
 def arrays(me, uvs=("uv",)):                                # unique corners in museum axes: position, normal, uv..., triangles, material of each triangle
