@@ -1,0 +1,42 @@
+{
+ "title": "The Family Museum",
+ "subtitle": "Horton, Sutton, Hett and Suffield",
+ "welcome": "Go up the stairs to go back in time. Every floor is a hundred years. Follow the coloured lines in the floor: each colour is one grandparent's family.",
+ "start": {
+  "room": "street",
+  "x": 0,
+  "z": 41.6,
+  "look": [
+   0,
+   23
+  ]
+ },
+ "voices": "assets/voices/",
+ "music": "assets/music/music.json",
+ "visitors": {
+  "me": "p1",
+  "sex": "m",
+  "lives": {
+   "p1": "The tree in this museum starts with Kevin. Every person on these walls stands somewhere above that name, or beside someone who does.",
+   "p2": "{p2}. The Horton, Phalen, Mulhall, Melton, Sutton and Heidy lines all come to {me} through him.",
+   "p3": "{p3}. The Hett, Decher, Rogers, Suffield, Ubben and Conyers lines all come to {me} through her."
+  },
+  "rooms": {
+   "father0": {
+    "title": "{p2's} people"
+   },
+   "mother0": {
+    "title": "{p3's} people"
+   },
+   "mark0": {
+    "text": "Named in honor of Wilda Ann Denham (1937–2007), who went by Billie. Red was her favorite color, and it is carried through this building in her memory. She was the mother of Mark Moore, {s1}, and the galleries here tell the story of his family."
+   },
+   "cousins2": {
+    "text": "None of these people is an ancestor, except where the label says so. Each shares an ancestor with {me}, and the label tells how far away."
+   },
+   "quiet3": {
+    "text": "Some of {me's} ancestors held other people in slavery. The names of the enslaved, where a record gives them, belong in this building too. Please take your time."
+   }
+  }
+ }
+}

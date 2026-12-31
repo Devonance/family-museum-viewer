@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Family Museum Viewer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0e1f1a"><meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23c9a25a' d='M4 13 16 5l12 8v2H4zM6 17h3v8H6zm6 0h3v8h-3zm5 0h3v8h-3zm6 0h3v8h-3zM4 26h24v2H4z'/></svg>">
+<link rel="stylesheet" href="src/style.css"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script></head>
+<body><canvas id="gl" aria-label="The museum, a walk-through building"></canvas>
+<div id="hud" hidden>
+  <div id="where" aria-live="polite"><b></b><span></span></div>
+  <button id="mini" aria-label="Open the map"><canvas width="360" height="360"></canvas><span id="count"></span></button>
+  <div id="tip" hidden></div><div id="dot"></div>
+  <div id="pad"><button data-k="f" aria-label="Walk forward"><svg viewBox="0 0 24 24"><path d="M12 5l7 9H5z"/></svg></button><button data-k="l" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M5 12l9-7v14z"/></svg></button><button data-k="r" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M19 12l-9 7V5z"/></svg></button><button data-k="b" aria-label="Walk backward"><svg viewBox="0 0 24 24"><path d="M12 19L5 10h14z"/></svg></button></div>
+  <button id="act" hidden></button>
+  <nav id="bar"><button data-a="tour">Guided walk</button><button data-a="find">Go to…</button><button data-a="map">3D map</button><button data-a="listen">Listen</button><button data-a="sound">Sound on</button><button data-a="help">Help</button></nav>
+  <div id="tour" hidden><p></p><div><button data-a="prev">Back</button><button data-a="pause">Pause</button><button data-a="next">Next</button><button data-a="endtour">Stop the tour</button></div></div>
+</div>
+<section id="panel" hidden role="dialog" aria-modal="false"><button class="x" aria-label="Close">Close</button><div id="pbody"></div></section>
+<section id="sheet" hidden role="dialog"><button class="x" aria-label="Close">Close</button><div id="sbody"></div></section>
+<section id="m3" hidden aria-label="The museum as a model"></section>
+<div id="play" hidden><p></p><button data-a="read">Read along</button><button data-a="listen">Stop</button></div>
+<div id="era" hidden><b></b><span></span></div>
+<div id="turnme" hidden><svg viewBox="0 0 120 90"><rect x="12" y="8" width="38" height="70" rx="6"/><rect class="b" x="56" y="36" width="56" height="34" rx="5"/><path d="M58 14c16-6 32 0 36 14m-7-5 7 6 5-8"/></svg><h2>Please turn your phone sideways</h2><p>The museum is much easier to see when the phone lies on its side.</p><button>Continue without turning</button></div>
+<main id="start"><div><h1></h1><p class="sub"></p><p id="stats"></p><label class="who">Who is visiting?<input id="visitor" maxlength="60" autocomplete="given-name" placeholder="Your name (or leave it empty)"></label><div class="go"><button id="enter" disabled>Opening the doors…</button><button id="entertour" disabled>Take me on a guided walk</button></div><div id="bar0"><i></i></div><p class="how"></p></div></main>
+<noscript>This museum needs JavaScript.</noscript><script type="module" src="src/main.js"></script></body></html>

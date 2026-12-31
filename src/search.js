@@ -1,0 +1,19 @@
+// Finds people, stories and rooms by name, by word, and by meaning ("space" finds the rocket men). All of it runs on this device.
+import { P, S, R, plain } from './data.js';
+let ix = null, wait = null; const TX = new Map(), low = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+export const load = () => wait ??= (async () => { try { const [j, b] = await Promise.all([fetch('assets/data/search.json').then(r => r.ok ? r.json() : null), fetch('assets/data/search.bin').then(r => r.ok ? r.arrayBuffer() : null)]); if (!j || !b) return; ix = { ...j, b: new Uint8Array(b), at: new Map(j.words.split(' ').map((w, i) => [w, i])), stop: new Set(j.stop), n: j.docs.length }; } catch { /* the plain search still works */ } })();
+const four = v => v > 7 ? v - 16 : v, row = (i, o) => { const h = ix.dim / 2, k = i * h; for (let j = 0; j < h; j++) { const v = ix.b[k + j]; o[j * 2] = four(v >> 4); o[j * 2 + 1] = four(v & 15); } return o; };
+function meaning(words) {
+  if (!ix) return []; const w = words.filter(x => !ix.stop.has(x)).map(x => ix.at.get(x) ?? ix.at.get(x.replace(/(ies)$/, 'y').replace(/s$/, ''))).filter(x => x != null); if (!w.length) return []; const q = new Float32Array(ix.dim), t = new Float32Array(ix.dim); for (const i of w) { row(ix.n + i, t); const l = Math.hypot(...t) || 1; for (let j = 0; j < ix.dim; j++) q[j] += t[j] / l; }
+  const s = new Float32Array(ix.n); let m = 0, v = 0; for (let i = 0; i < ix.n; i++) { row(i, t); let d = 0, l = 0; for (let j = 0; j < ix.dim; j++) { d += t[j] * q[j]; l += t[j] * t[j]; } s[i] = d / Math.sqrt(l || 1); m += s[i]; } m /= ix.n; for (const x of s) v += (x - m) ** 2; v = Math.sqrt(v / ix.n) || 1; return ix.docs.map((d, i) => [(s[i] - m) / v, d]).filter(x => x[0] > 1.9);
+}
+const text = (k, id) => { const c = k + id; if (!TX.has(c)) { const o = k === 'p' ? P.get(id) : k === 's' ? S.get(id) : R.get(id); TX.set(c, k === 'p' ? [low(o.name + ' ' + (o.also || []).join?.(' ')), low(`${o.y} ${o.kin}`), low(plain(o.life))] : k === 's' ? [low(plain(o.t)), low(plain(o.sub)), low(plain(o.x))] : [low(o.title), low(o.years), low(o.text)]); } return TX.get(c); };
+export function search(q) {                                // [{ k: 'p' | 's' | 'r', id, n: how good, at: the words that fit best }]
+  const w = low(q).match(/[a-z0-9]+/g) || [], best = new Map(); if (!w.length) return []; const put = (k, id, n, at) => { const o = best.get(k + id); if (!o || o.n < n) best.set(k + id, { k, id, n: n + (o ? Math.min(6, o.n * .1) : 0), at: at || o?.at }); }, re = w.map(x => new RegExp('\\b' + x));
+  for (const [k, M] of [['p', P], ['s', S], ['r', R]]) for (const [id, o] of M) { if (k === 'r' && (o.kind === 'stair' || !o.text)) continue; const [a, b, c] = text(k, id); let n = 0, at; if (re.every(x => x.test(a))) n = k === 'p' ? 100 : 60; else if (re.every(x => x.test(a) || x.test(b))) n = 55; else if (re.every(x => x.test(a) || x.test(b) || x.test(c))) { n = 24; const i = c.search(re.find(x => x.test(c))); at = [Math.max(0, i - 60), i + 200, 1]; } if (n) put(k, id, n - (k === 'p' && o.n ? Math.log2(+o.n || 9e5) * .3 : 0), at); }
+  for (const [z, d] of meaning(w)) if ((d[0] === 'p' ? P : d[0] === 's' ? S : R).has(d[1])) put(d[0], d[1], z * 9, d[2] == null ? null : [d[2], d[3]]);
+  return [...best.values()].sort((a, b) => b.n - a.n);
+}
+export function snippet(h) {                               // the sentence or two that made it a match
+  const raw = h.k === 'p' ? P.get(h.id).life : h.k === 's' ? S.get(h.id).x : R.get(h.id).text, t = h.at ? (h.at[2] ? plain(raw).slice(h.at[0], h.at[1]) : plain((raw || '').slice(h.at[0], h.at[1]))) : plain(raw); const s = t.replace(/^#+ .*$/gm, '').replace(/\s+/g, ' ').trim(), c = h.at?.[2] && h.at[0] ? s.replace(/^\S*\s/, '') : s; return c.length > 170 ? c.slice(0, 170).replace(/\s+\S*$/, '…') : c;
+}

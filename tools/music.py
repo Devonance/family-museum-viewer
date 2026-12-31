@@ -1,0 +1,66 @@
+"""The museum's music: writes the Lyria 4 prompt library (docs/LYRIA_PROMPTS.md) and assets/music/music.json from the files that are there.
+Save a finished piece as assets/music/<file>.mp3 (the names are in the library), run `python tools/music.py`, and the room plays it."""
+import json, subprocess; from pathlib import Path
+M = Path(__file__).resolve().parent.parent; O = M / "assets/music"; L = json.load(open(M / "assets/data/layout.json", encoding="utf-8")); T = {r["id"]: r for r in L["rooms"]}
+BASE = "72 BPM, 4/4, D minor leaning to F major. Built around one slow four-note tune: D, F, E, A."
+END = "Quiet and unhurried, with room for a speaking voice. Instrumental, no vocals. The last bar leads back into the first, so it can repeat."
+# file: (name, period, players, how it moves: at the start, at 0:53, at 1:47)
+LEVEL = {"level0": ("Today", "Modern museum ambience, warm and close", "felt upright piano, soft cello, a breath of analogue synth pad", "single piano notes with long gaps, the tune heard once", "cello takes the tune over a held chord", "piano and cello together, then thinning to single notes"),
+ "level1": ("The 1900s", "American small-town music of the 1920s to 1940s, played gently", "muted cornet, clarinet, upright piano, brushed snare, double bass", "stride piano slowed to a walk, brushes barely there", "muted cornet plays the tune, clarinet answers", "piano alone with bass, like a dance hall after closing"),
+ "level2": ("The 1800s", "Parlour music of the American 1800s", "square piano, violin, cello, small reed organ", "square piano plays the tune plainly, as if for the family", "violin joins and the harmony opens to F major", "reed organ holds long chords while the piano slows"),
+ "level3": ("The 1700s", "Colonial chamber music of the 1700s", "harpsichord, wooden flute, baroque violin, viola da gamba", "harpsichord spells the tune in broken chords", "wooden flute carries it, gamba walking underneath", "violin and flute in simple counterpoint, then harpsichord alone"),
+ "level4": ("The 1600s", "Plain music of the 1600s, early New England and northern Europe", "bass viol, treble viol, lute, small wooden recorder", "bass viol alone, open strings, the tune like a psalm", "lute and treble viol join in two parts", "recorder above a held low note, then the viol alone"),
+ "level5": ("The 1500s", "Tudor household music", "viol consort, lute, virginals, soft tabor", "lute plays the tune over a drone", "viol consort answers in four parts", "virginals ornament the tune, the tabor fades"),
+ "level6": ("Under construction", "Medieval fragments, open air and wind", "hurdy-gurdy drone, wooden flute, psaltery, distant hand bell", "wind and a low drone, two notes of the tune only", "psaltery finds the third note", "the flute plays all four notes once, and the drone goes on")}
+ROOM = {"entrance": ("Civic and welcoming, a great stone hall in the morning", "string quartet, French horn, harp", "horn plays the tune softly from far away", "strings gather under it", "harp and quartet, bright and calm"),
+ "street": ("Quiet city street outside two great museums, early evening", "solo clarinet, vibraphone, double bass, brushed cymbal", "vibraphone chords like street lamps coming on", "clarinet strolls through the tune", "bass and vibraphone alone"),
+ "garden": ("A walled garden in summer", "nylon guitar, flute, celesta", "guitar picks the tune slowly", "flute answers like a bird", "celesta and guitar, very light"),
+ "father0": ("Warm American folk of living memory", "steel-string guitar, upright piano, pedal steel, soft bass", "fingerpicked guitar alone", "pedal steel sighs the tune", "piano and guitar, like a kitchen at night"),
+ "mother0": ("Gentle 1960s and 1970s home warmth", "felt piano, acoustic guitar, warm electric piano, cello", "electric piano chords, hushed", "cello takes the tune", "felt piano alone, tender"),
+ "mark0": ("Bright, generous and a little playful, made for a woman who loved the color red", "pizzicato strings, clarinet, celesta, small accordion", "pizzicato strings hum along lightly, a clarinet trill like a bumblebee", "accordion plays the tune with a smile, F major", "clarinet and celesta together, warm and affectionate"),
+ "moore0": ("A railroad family on the Missouri River", "harmonica, dobro, upright piano, brushed snare in a slow train rhythm", "brushes like wheels on rails, far away", "harmonica plays the tune", "dobro and piano, the train passing out of hearing"),
+ "denham0": ("Country life in Iowa, Idaho and Oregon", "fiddle, mandolin, parlour guitar, pump organ", "guitar and mandolin, unhurried", "fiddle sings the tune low", "pump organ holds, fiddle ends alone"),
+ "horton1": ("Omaha and the plains, 1920s", "tenor banjo very soft, clarinet, upright piano, brushes", "banjo and piano at walking pace", "clarinet takes the tune", "piano alone"), "sutton1": ("A photographer's studio in Nebraska, 1910s", "salon piano, violin, cello", "slow salon waltz feeling inside 4/4", "violin plays the tune sweetly", "piano and cello"),
+ "hett1": ("A Kansas farm before dawn", "pump organ, fiddle, acoustic guitar", "pump organ breathes one chord", "fiddle plays the tune plainly", "guitar and fiddle"), "suffield1": ("A full family album in Kansas", "parlour guitar, accordion, clarinet", "guitar picks the tune", "accordion hums beneath", "clarinet and guitar"),
+ "horton2": ("Victorian parlour with a dark corner", "square piano, viola, cello, glass harmonica", "low piano octaves", "viola carries the tune, uneasy", "glass harmonica above a cello note"), "sutton2": ("Wagons moving one county west", "fiddle, hammered dulcimer, bowed bass", "dulcimer like wheels", "fiddle plays the tune, wide open", "bass and fiddle"),
+ "hett2": ("From a Hessian village to Kansas", "zither, violin, cello, small reed organ", "zither spells the tune like a village song", "violin answers, sea-like cello under it", "reed organ, wide and calm"), "suffield2": ("A farm on the moor and a German colony in Russia", "reed organ, viola with drone strings, clarinet", "one long organ note, wind in it", "viola plays the tune over a drone", "clarinet, far away"),
+ "horton3": ("Massachusetts before and after the Revolution", "wooden fife played softly, baroque violin, field drum very distant, cello", "fife alone across a valley", "violin takes the tune", "distant drum and cello"), "sutton3": ("A tavern on the Tennessee frontier", "fiddle, English guitar, jaw harp, bass viol", "English guitar picks the tune", "fiddle joins, slow and swinging", "bass viol and guitar"),
+ "hett3": ("Village church in Hesse, 1700s", "small positive organ, two recorders, viola da gamba", "organ flute stop plays the tune like a chorale", "recorders in thirds", "organ alone"), "suffield3": ("Tidewater Virginia, candles and tobacco land", "harpsichord, transverse flute, cello", "harpsichord, stately", "flute carries the tune", "cello with sparse harpsichord"),
+ "horton4": ("First houses of New England, 1640", "bass viol, cittern, wooden recorder", "cittern plucks the tune by the fire", "bass viol answers", "recorder and cittern"), "sutton4": ("A river town in Connecticut, 1650", "treble viol, lute, frame drum very soft", "lute alone", "viol sings the tune", "both, then only the drum's pulse"),
+ "hett4": ("A German village after the Thirty Years War", "bass viol, hurdy-gurdy, wooden flute", "hurdy-gurdy drone, bare", "flute gives fragments of the tune", "viol completes it"), "suffield4": ("East Frisia, dykes and flat water", "small organ, nyckelharpa, low drum like a wave", "organ note and slow wave", "nyckelharpa plays the tune", "organ and nyckelharpa"),
+ "horton5": ("A Norfolk parish, 1560", "viol consort, lute", "one viol alone", "consort in plain chords", "lute takes the tune"), "sutton5": ("A clothier's house in Essex, 1550", "virginals, lute, treble recorder", "virginals tick like a loom", "recorder plays the tune", "lute and virginals"),
+ "reading1": ("A library at night", "felt piano, bass clarinet, soft vibraphone", "piano, page by page", "bass clarinet thinks its way through the tune", "vibraphone and piano"), "cousins2": ("Grand but amused, a hall of famous distant cousins", "small salon orchestra, harp, bassoon", "harp and pizzicato", "bassoon plays the tune with dry humor", "strings bow politely"),
+ "court2": ("A courtroom waiting for the jury", "solo cello, low piano, ticking wooden block", "clock-like wood and low piano", "cello argues with the tune", "silence between single notes"), "arms2": ("Soldiers remembered by those at home", "muted trumpet, harmonium, cello, very distant field drum", "harmonium holds one chord", "muted trumpet plays the tune once", "cello and faraway drum, tired, never triumphant"),
+ "kitchen3": ("Work by the hearth", "fiddle, wooden spoons very soft, mountain dulcimer", "dulcimer in a spinning rhythm", "fiddle hums the tune", "spoons and dulcimer slow down"), "count3": ("Wills, coins and quills", "harpsichord, plucked bass viol, bassoon", "harpsichord counts", "bassoon plays the tune, dry and exact", "one last harpsichord line, like a total"),
+ "quiet3": ("Grave and respectful. Memory of enslaved people. Almost nothing happens", "one low cello, one deep piano note at a time", "a single held cello note", "the cello plays the first two notes of the tune and stops", "long silence with a last piano note"), "ship4": ("Below deck in the Atlantic, 1630s", "bass viol, creaking wood, concertina, low drum like a swell", "slow swell and creaking wood", "concertina breathes the tune", "viol alone, land still far off"),
+ "meeting4": ("A meeting house without an organ", "four viols like a congregation, no ornament", "one viol lines out the psalm-like tune", "the others follow, slightly behind", "all in unison"), "hall5": ("Great hall of kings that turned out not to be ours", "sackbuts, cornett, viols, regal organ", "sackbuts begin a royal entrance", "it slips politely into the modest family tune", "a single lute, smiling"), "unwritten5": ("A room for names nobody wrote down", "glass harmonica, solo viol harmonics", "almost silent harmonics", "two notes of the tune", "the air after them")}
+def prompt(p, who, a, b, c): return f"{p}. {BASE}\nPlayers: {who}. Recorded close, in a real room with natural wooden resonance.\n[00:00] {a[0].upper() + a[1:]}.\n[00:53] {b[0].upper() + b[1:]}.\n[01:47] {c[0].upper() + c[1:]}.\n{END}"
+out, n = [], 0
+def item(f, title, where, args):
+    global n; n += 1; p = prompt(*args); assert len(p) <= 2000; out.append(f"### {title}\nFile: `{f}.mp3`. Heard in: {where}. Length: 2:40.\n\n```text\n{p}\n```\n")
+out.append("""# Lyria 4 prompts for the museum
+
+One tune runs through the whole building, four notes: **D, F, E, A**. Every room plays it on the instruments of its own time, so walking through a door sounds like the same song remembered by somebody older.
+
+**How to make a piece.** Paste a prompt into Lyria 4, set the length to 2:40, and download the MP3. Rename it to the file name shown, put it in `assets/music/`, and run `python tools/music.py`. The room plays it from then on. Rooms without a file of their own play their floor's music, and floors without one play the theme.
+
+**Start with these eight:** `level0` to `level6`, and `mark0`. They cover the whole building.
+
+## How the music changes as you walk
+
+- Every piece is **72 BPM, in 4/4, in D minor or F major, and 2:40 long**, which is 48 whole bars. That is what lets any two of them overlap without a clash. If a take drifts from this, make another.
+- **Same floor, next room:** a 4 second crossfade. The new piece starts at the same place in the bar as the old one.
+- **Up or down one floor:** the same crossfade, while a filter narrows or widens the sound. Older floors sound smaller and closer, like the rooms.
+- **A jump of a century or more through the portal:** the music drops to the portal's own sound for a second, then the new room fades in.
+- **While a story is being told** the music sinks to a quarter of its level and comes back afterwards.
+
+## The floors
+""")
+for k, v in LEVEL.items(): item(k, v[0], "every room of that floor without its own piece, and its stairs", v[1:])
+out.append("\n## The rooms\n")
+for k, v in ROOM.items(): item(k, T[k]["title"] + (f" ({T[k]['years']})" if T[k]["lv"] and T[k]["kind"] == "wing" else ""), "this room", v)
+out.append("""\n## Where the prompt style comes from
+Lyria 4 follows genre, tempo, key, named instruments, playing style, the word "instrumental" and `[mm:ss]` section marks: [Gemini API prompt guide](https://ai.google.dev/gemini-api/docs/lyria-prompt-guide), [DeepMind prompt guide](https://deepmind.google/models/lyria/prompt-guide/), [Google Cloud prompt guide](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/music/music-gen-prompt-guide).
+""")
+(M / "docs/LYRIA_PROMPTS.md").write_text("\n".join(out), encoding="utf-8")
+have = {f.stem: f.name for f in O.glob("*.mp3")}; json.dump(dict(base="assets/music/", theme=have.get("theme"), bpm=72, fade=4, levels={k[5:]: have[k] for k in LEVEL if k in have}, rooms={k: have[k] for k in ROOM if k in have}), open(O / "music.json", "w")); missing = [r["id"] for r in L["rooms"] if r["id"] not in ROOM and r["kind"] not in ("stair", "atrium")]; print(n, "prompts;", len(have), "pieces of music; rooms without a prompt:", missing)
