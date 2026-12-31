@@ -55,3 +55,4 @@ MATS["fl_flag"] = ("floor_tiles_02", 2.3, "d6ccba", 1.05, 0, .9); MATS["fl_flag@
 MATS["gardenbrick"] = ("bricks097", 1.15, "f6e6d6", 1, 0, 1); MATS["limestone@garden"] = ("stone_fine", 1.0, "efe6d2", 1, 0, .8); _t("rosegranite", n=.25, r=.9)
 _t("w_ivory", c="f0e3c8"); _t("ceil", c="f2ead9"); _t("t_white", c="f1eadb"); _t("plinth", c="e9e0cf")
 _t("t_linen", c="a08d74"); _t("t_linen@greathall", c="98866e"); _t("w_prussian", c="3b5355"); _t("t_prussian", c="3b5355"); _t("w_verdigris", c="7d9088"); _t("t_verdigris", c="7d9088"); _t("w_slate", c="66717a"); _t("t_ochre", c="9c8256"); _t("fl_diag@frisian", c="d0b094")
+_t("granite", r=24); _t("rosegranite", r=9, c="cf7a70"); _t("fl_herring", r=2.6)          # these two granites have almost no roughness of their own (.02 and .04) and shone like mirrors

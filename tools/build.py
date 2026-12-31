@@ -129,7 +129,7 @@ class Room:
                 H = h + .55
                 for o, D, l, A in (((a, h, b), (1, 0, 0), e - a, (0, 0, 1)), ((e, h, b), (0, 0, 1), f - b, (-1, 0, 0)), ((e, h, f), (-1, 0, 0), e - a, (0, 0, -1)), ((a, h, f), (0, 0, -1), f - b, (1, 0, 0))): B.quad(o, V(*D) * l, (0, .55, 0), s.st["t"], nu=max(1, int(l / .6))); B.rail((o[0], h, o[2]), D, V(*A) * -1, (0, 1, 0), l, [(0, 0), (.02, -.035), (.07, -.045), (.11, -.02), (.12, 0)][::-1], s.st["t"], -1, -1)
                 B.quad((a, H, b), (e - a, 0, 0), (0, 0, f - b), "laylight", nu=1, nv=1); nx, nz = max(2, round((e - a) / .9)), max(2, round((f - b) / .9)); [B.box((a + (e - a) * i / nx, H - .04, (b + f) / 2), (.045, .07, f - b), "iron", skip="t") for i in range(1, nx)]; [B.box(((a + e) / 2, H - .04, b + (f - b) * j / nz), (e - a, .06, .04), "iron", skip="t") for j in range(1, nz)]
-                s.lights.append(("AREA", ((a + e) / 2, H - .1, (b + f) / 2), (0, -1, 0), (e - a) * (f - b) * 26, (.86, .93, 1), (e - a, f - b)))
+                s.lights.append(("AREA", ((a + e) / 2, H - .1, (b + f) / 2), (0, -1, 0), (e - a) * (f - b) * 20, (.9, .95, 1), (e - a, f - b)))
             return
         s.flat(h, x0, z0, x1, z1, c, up=False, dens=20); t = s.st["t"]
         if k in ("beams", "boxbeam"):
@@ -213,7 +213,7 @@ class Room:
                     for i in range(q):
                         h_ = min([hi] + [w_["y0"] - .24 for w_ in f["holes"] if w_["k"] != "door" and w_["u0"] - .18 < a + g + W * (i + 1) and a + W * i < w_["u1"] + .18])
                         if h_ - lo > .14: s.ring(a + g + W * i, lo, W - g, h_ - lo, .035, .016, dado[1])
-                if dado[2] == "plain" and s.lv == 5: B.box(((a + b) / 2, 1.25, .012), (b - a, .2, .024), dado[1] if 0 else "t_darkoak", skip="n", bev=.006)
+                if dado[2] == "plain" and s.lv == 5: tl = f.get("title"); c_ = [(tl["u"] - tl["w"] / 2 - .02, tl["u"] + tl["w"] / 2 + .02)] if tl else []; [B.box(((x + y_) / 2, 1.25, .012), (y_ - x, .2, .024), "t_darkoak", skip="n", bev=.006) for x, y_ in ([(a, min(b, c_[0][0])), (max(a, c_[0][1]), b)] if c_ else [(a, b)]) if y_ - x > .05]
                 if dado[2] == "board" and b - a > .3: q = max(1, round((b - a) / .42)); [(lambda x: (lambda tp, lo_: B.box((x, (tp + lo_) / 2, .009), (.05, tp - lo_, .018), dado[1], seg=.22, skip="n") if tp - lo_ > .06 else None)(*(lambda v: (v - .066 if v == y else v, max(st["sk"], .02)))(min([y] + [w_["y0"] - .16 for w_ in f["holes"] if w_["k"] != "door" and w_["u0"] - .16 < x < w_["u1"] + .16]))))(a + (b - a) * i / q) for i in range(q + 1)]
         if sty == "atr4" and (s.kind == "atrium" and f["side"] != "N" or s.kind == "stair" and f["side"] in "EWS"):
             a_, b_ = (0, l) if s.kind == "atrium" or f["side"] == "S" else (2.98, l) if f["side"] == "E" else (0, l - 2.98); y0_ = dado[0] + .035; n_ = max(2, round((b_ - a_) / 2.05)); zz = 3.45; tops = fy - .04
@@ -237,7 +237,7 @@ class Room:
                 if s.kind == "atrium" or f["side"] == "S": B.box((u, y_ / 2, .06), (.3, y_, .12), tr, skip="n", bev=.02, seg=.8)
         if st.get("timber"):                                # half-timbering on the walls
             for a, b in segs(1.5):
-                q = max(1, round((b - a) / 1.35)); [B.box((a + (b - a) * i / q, h / 2, .011), (.17, h, .022), "beam", skip="n", bev=.008) for i in range(q + 1)]
+                q = max(1, round((b - a) / 1.35)); tl = f.get("title"); [B.box((u_, h_ / 2, .011), (.17, h_, .022), "beam", skip="n", bev=.008) for u_, h_ in ((u, 1.1 if tl and abs(u - tl["u"]) < tl["w"] / 2 + .15 else h) for u in (a + (b - a) * i / q for i in range(q + 1)))]
             [B.box((l / 2, yy, .013), (l, .17, .026), "beam", skip="n", bev=.008) for yy in (h - .09,)]; [B.box(((a + b) / 2, .95, .012), (b - a, .15, .024), "beam", skip="n", bev=.008) for a, b in segs(.95)]
         for q in f["holes"]:
             u0, u1, y0, y1 = q["u0"], q["u1"], q["y0"], q["y1"]; W, Hh = u1 - u0, y1 - y0
@@ -461,7 +461,7 @@ class Room:
         for x in (-7, -4, 4, 7): s.lights.append(("SPOT", (x, min(s.h - .1, 6), -10.6), (0, -1, 0), 120, st["k"], 2.0))
         for x in (-6.6, -2.2, 2.2, 6.6): s.lights.append(("POINT", (x, 2.95, -19.2), None, 9 if s.lv < 6 else 0, st["k"], .1))
         [s.lights.append(("AREA", (x, 4.0, z), (0, 1, 0), e, (1, .95, .88) if s.lv == 0 else st["k"], (dx, dz))) for x, z, e, dx, dz in ((5.6, -13.4, 95, 5, 7), (-5.6, -13.4, 95, 4, 7))]; s.lights.append(("AREA", (0, 1.2, -19.2), (0, 1, 0), 45, st["k"], (15, 2)))
-        e_ = 560 if s.lv == 0 else 330; s.lights.append(("AREA", (4.6, s.h - .1, -14.5), (0, -1, 0), e_, st["k"], (7, 7))); s.lights.append(("AREA", (-6, s.h - .1, -14.5), (0, -1, 0), e_, st["k"], (5, 7)))
+        e_ = 400 if s.lv == 0 else 330; s.lights.append(("AREA", (4.6, s.h - .1, -14.5), (0, -1, 0), e_, st["k"], (7, 7))); s.lights.append(("AREA", (-6, s.h - .1, -14.5), (0, -1, 0), e_, st["k"], (5, 7)))
     def exhibits(s):
         import exhibits as X; s.mats = MATS
         for r in L.get("rugs", []): X.rug(s, r["x"], r["z"], r["w"], r["d"], r["m"], r["a"]) if r["room"] == s.id else None
