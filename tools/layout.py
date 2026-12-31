@@ -455,6 +455,11 @@ import re as _re; _D = {k: float(v) for k, v in _re.findall(r'(\w+)=S_\("\w+", \
 for _r in R.values():
     if _r["style"] in _D: _r["dado"] = _D[_r["style"]]
 NOTES = json.load(open(M / "source/pieces/credit.json", encoding="utf-8")); BY = {**(json.load(open(M / "source/pieces/more_credit.json", encoding="utf-8")) if (M / "source/pieces/more_credit.json").exists() else {}), **NOTES}
+# listen buttons that would sit behind a beam or a post (found by tools/buttons.mjs): how far they come forward
+BK = {("hett4", "p1781"): .023, ("hett4", "p3562"): .023, ("hett4", "p3563"): .021, ("ship4", "c97"): .046, ("ship4", "c213"): .061, ("ship4", "suffield-03"): .045, ("ship4", "c75"): .051}
+for (i, p_), v in BK.items():
+    for h in R[i]["hang"]:
+        if h.get("p") == p_: h["bk"] = v
 # the wall-sized trees, drawn in the browser for whoever is visiting (src/chart.js): room, side of the room, middle along the wall, middle height, width, height
 CHARTS = []
 for i, side, x, z, y, w, h_, t, lu in (("entrance", "E", 0, 15.9, 2.6, 9.6, 3.9, "tree", 7.85), ("entrance", "W", 0, 12.6, 2.3, 4.1, 2.75, "cousin", 9.29), ("mark0", "W", 0, 56.55, 3.3, 3.3, 4.7, "tree", 0)):
