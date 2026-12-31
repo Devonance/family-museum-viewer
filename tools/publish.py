@@ -4,7 +4,7 @@ import json, re, shutil, subprocess, sys; from pathlib import Path
 M = Path(__file__).resolve().parent.parent; S = M / "site"; S.mkdir(exist_ok=True); PRIV = json.loads((M / "source/publish.json").read_text(encoding="utf-8")) if (M / "source/publish.json").exists() else {}
 SKIP = set(PRIV.get("leave_out", [])); BAD = [re.compile(b) for b in PRIV.get("must_not_appear", [])]          # this family's own list stays on this computer
 def wanted():
-    for p in ["index.html", "config.json", "README.md", "CREDITS.md", "Open museum.bat", ".nojekyll", *[q for d in ("src", "vendor", "tools", "docs", "assets") for q in (M / d).rglob("*")]]:
+    for p in ["index.html", "config.json", "manifest.json", "README.md", "CREDITS.md", "Open museum.bat", ".nojekyll", *[q for d in ("src", "vendor", "tools", "docs", "assets") for q in (M / d).rglob("*")]]:
         p = M / p; r = p.relative_to(M).as_posix()
         if not p.is_file() or "__pycache__" in r or r in SKIP or p.suffix in (".npy", ".log") or (r.startswith("assets/tex/") and p.suffix == ".jpg"): continue
         yield p, r

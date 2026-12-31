@@ -850,7 +850,7 @@ def build(i):
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; R = Room(i); S, B = R.S, R.B; S.pack(SIZE); lib = {}
     def mt(k):
         if k == "pane" and k not in lib: lib[k] = material(k, (.8, .85, .85), 0, True)          # light passes through glass
-        if k not in lib: lib[k] = material(k, (.75, .72, .66) if k == "~pic" else bounce(MATS[k]), EM.get(k, 0))
+        if k not in lib: lib[k] = material(k, (.75, .72, .66) if k == "~pic" else bounce(MATS.get(f"{k}@{R.r['style']}", MATS[k])), EM.get(k, 0))
         return lib[k]
     # shell
     v, f, u0, u1, mi, names = [], [], [], [], [], []

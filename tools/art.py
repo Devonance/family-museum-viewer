@@ -22,11 +22,12 @@ def sheet(p, w, h):                                         # a person of whom n
     im = Image.new("RGB", (w, h), "#efe6cf"); d = ImageDraw.Draw(im); m = w * .08; d.rectangle([m * .6, m * .6, w - m * .6, h - m * .6], outline="#8d7a55", width=max(1, w // 160)); y = h * .2
     for s in (.115, .1, .085, .07):
         f = font("Caslon-Regular", w * s); L_ = wrap(d, p["name"], f, w - 2.6 * m)
-        if len(L_) <= 4: break
+        if len(L_) <= 4 and all(d.textlength(x, font=f) <= w - 2.2 * m for x in L_): break
     for t in L_[:5]: d.text((w / 2, y), t, font=f, fill="#2a2118", anchor="ma"); y += f.size * 1.22
-    y += h * .02; d.line([w * .38, y, w * .62, y], fill="#8d7a55", width=max(1, w // 200)); y += h * .035; f = font("Caslon-Italic", w * .068); d.text((w / 2, y), p["y"], font=f, fill="#5a4a33", anchor="ma"); y += f.size * 1.7; f = font("Caslon-Regular", w * .052)
-    for t in wrap(d, p["kin"], f, w - 3 * m)[:3]: d.text((w / 2, y), t, font=f, fill="#5a4a33", anchor="ma"); y += f.size * 1.3
-    d.text((w / 2, h - m * 1.6), "No picture is known", font=font("Caslon-Italic", w * .043), fill="#8d7a55", anchor="mb"); return im
+    y += h * .02; d.line([w * .38, y, w * .62, y], fill="#8d7a55", width=max(1, w // 200)); y += h * .035; f = font("Caslon-Italic", w * .068); d.text((w / 2, y), p["y"], font=f, fill="#3f3222", anchor="ma"); y += f.size * 1.7; f = font("Caslon-Regular", w * .052)
+    for t in wrap(d, p["kin"], f, w - 3 * m)[:3]: d.text((w / 2, y), t, font=f, fill="#3f3222", anchor="ma"); y += f.size * 1.3
+    if y <= h - m * 2.1 - w * .03: d.text((w / 2, h - m * 1.6), "No picture is known", font=font("Caslon-Italic", w * .043), fill="#5e4c2e", anchor="mb")
+    return im
 def story(s, w, h):
     im = Image.new("RGB", (w, h), "#f3ecda"); d = ImageDraw.Draw(im); m = w * .09; y = m; f = font("Caslon-Bold", w * .082)
     for t in wrap(d, plain(s["t"]), f, w - 2 * m)[:3]: d.text((m, y), t, font=f, fill="#221a10"); y += f.size * 1.16

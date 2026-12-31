@@ -1,7 +1,7 @@
 // Looking closely: the picture or piece you choose fills the window. Wheel or pinch zooms in and out, dragging slides across it, and one step away brings you back.
 import * as T from 'three'; import { piece } from './exhibits.js';
 const V = (x, y, z) => new T.Vector3(x, y, z), C = T.MathUtils.clamp, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-const HIGH = { book: .8, guest: .8, vitrine: .55, train: .5, press: .35, piano: .5, telegraph: .5, quiz: .35, hive: .2, cradle: .5, globe: .15 }, CY = { tv: .74, clock: .75, lantern: .62, book: .85, guest: .85 };
+const HIGH = { book: .8, guest: .8, vitrine: .55, train: .5, press: .35, piano: .5, telegraph: .5, quiz: .35, hive: .2, cradle: .5, globe: .15 }, CY = { phone: .84, tv: .74, clock: .75, lantern: .62, book: .85, guest: .85 };
 export class View {
   constructor(app) { this.a = app; this.on = null; this.back = 0; this.p = V(); this.yaw = this.pitch = 0; this.lens = this.L = 1; this.out = 1; }
   get h() { return this.on?.h; }
