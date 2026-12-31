@@ -33,6 +33,9 @@
    "stops": [
     "mark0",
     "billie-05",
+    "billie-11",
+    "billie-10",
+    "billie-12",
     "denham0",
     "billie-06",
     "billie-01",
@@ -64,7 +67,7 @@
     "title": "{p3's} people"
    },
    "mark0": {
-    "text": "Named in honor of Wilda Ann Denham (1937–2007), who went by Billie. She drew, painted and kept journals, and she loved a single red rose. Red was her favorite color, and it is carried through this building in her memory. She was the mother of Mark Moore, {s1}, and the galleries here tell the story of his family."
+    "text": "Named in honor of Wilda Ann Denham (1937–2007), who went by Billie. She was a sculptor in pewter, she drew, painted and kept journals, and she loved a single red rose. Red was her favorite color, and it is carried through this building in her memory. She was the mother of Mark Moore, {s1}, and the galleries here tell the story of his family."
    },
    "cousins2": {
     "text": "None of these people is an ancestor, except where the label says so. Each shares an ancestor with {me}, and the label tells how far away."

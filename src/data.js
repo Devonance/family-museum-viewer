@@ -2,7 +2,12 @@ import { init } from './who.js';
 // Reads the museum's data files and answers questions about them. Nothing here knows whose family it is.
 export const Q = new URLSearchParams(location.search);
 export const phone = Q.has('phone') || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900);
-export const quality = Q.get('q') || localStorage.getItem('fm.quality') || (phone ? 'low' : 'high');
+const weak = () => {                                      // a computer with only basic graphics starts on the light setting; the menu can change it
+  if ((navigator.deviceMemory || 8) < 8) return true;
+  try { const g = document.createElement('canvas').getContext('webgl2'), x = g?.getExtension('WEBGL_debug_renderer_info'), n = g ? String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : ''; g?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !g || /swiftshader|basic render|llvmpipe/i.test(n) || /intel/i.test(n) && !/\barc\b/i.test(n) || /radeon\(tm\) (vega \d+ |r\d )?graphics/i.test(n) || /radeon (vega \d+ )?graphics/i.test(n); } catch { return false; }
+};
+export const quality = Q.get('q') || localStorage.getItem('fm.quality') || (phone || weak() ? 'low' : 'high');
 export const D = { config: null, layout: null, content: null, mats: null, art: null, voices: {}, views: {} };
 export const P = new Map(), S = new Map(), R = new Map(), N = new Map(), HUNG = new Map();   // people by id, stories by id, rooms by id, people by number, where each hangs
 const get = async (u, opt) => { const r = await fetch(u); if (!r.ok) { if (opt !== undefined) return opt; throw new Error(u + ' ' + r.status); } return r.json(); };

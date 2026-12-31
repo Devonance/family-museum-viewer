@@ -16,6 +16,13 @@ for k in sorted(m[1:] for m in used if m[0] == "@"):
         else: t = f.read_text(encoding="utf-8"); n = re.search(r"title:\s*(.*)", t)[1].strip(); u = re.search(r"source:\s*(\S+)", t)[1]; a, al = re.search(r"author:\s*(.*?) \((http\S+)\)", t).groups(); lic = re.search(r"license type:\s*(\S+)", t)[1]
         ll = "https://creativecommons.org/publicdomain/zero/1.0/" if "CC0" in lic or "zero" in lic else "https://creativecommons.org/licenses/by/4.0/"; assert "NC" not in lic and "ND" not in lic and "SA" not in lic, (k, lic)
         rows.append(f"| [{n}]({u}) | [{a}]({al}), Sketchfab | [{lic}]({ll}) | made smaller, cleaned and lit{', ' + RE[k] if k in RE else ''} |")
+_ml = M / "source/pieces/more_links.json"                   # the second set of pieces, each with its makers
+_LU = {"CC0": "https://creativecommons.org/publicdomain/zero/1.0/", "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/"}
+for k, l in (json.loads(_ml.read_text(encoding="utf-8")) if _ml.exists() else {}).items():
+    if not (M / f"assets/models/{k}.bin.gz").exists() and k != "wooden_barrels_01": continue
+    for q in l:
+        if any(q["link"] in r for r in rows): continue
+        rows.append(f"| [{q['title']}]({q['link']}) | {q['by']}{', Sketchfab' if 'sketchfab' in q['link'] else ''} | [{q['licence']}]({_LU[q['licence'].replace("CC0 1.0", "CC0")]}) | made smaller, cleaned and lit |")
 rows = sorted(set(rows))
 (M / "CREDITS.md").write_text(f"""# Credits
 

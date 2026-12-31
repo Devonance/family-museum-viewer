@@ -3,7 +3,7 @@ import json, re; from pathlib import Path
 M = Path(__file__).resolve().parent.parent
 PIECES = {}
 def _(k, name, date, text): PIECES[k] = dict(n=name, d=date, t=text)
-exec((M / "source/pieces/texts.py").read_text(encoding="utf-8"))
+for _f in ("texts", "more_texts"): exec((M / f"source/pieces/{_f}.py").read_text(encoding="utf-8"))
 def sizes():                                                # footprint and height as built, and how tall the stand under each is
     import numpy as np; o = {}
     for k in PIECES:

@@ -55,8 +55,8 @@ room("father0", 0, (-25, -14, -9, 0), 4.2, "gallery2", "Your Father's People", "
 room("mother0", 0, (9, -14, 25, 0), 4.2, "gallery3", "Your Mother's People", "within living memory", "Beverly Hett, and Lee Roger and Sharolyn before her. The fullest album in the building.", "wing", 6)
 # across the street: Mark's own museum, in a great railway station (his grandfather Tilford worked for the steam railroad at Iatan, Missouri)
 ROT = [(sx * 7.15, 53.5 + sz * 5.65) for sx in (-1, 1) for sz in (-1, 1)]          # Billie's hall: a red granite column in each corner, where it hides no picture
-room("mark0", 0, (-8, 47, 8, 60), 6.6, "scarlet", "Billie Bee Museum", "Moore · Denham · Lee · Brittain", "Named in honor of Wilda Ann Denham (1937–2007), who went by Billie. She drew, painted and kept journals, and she loved a single red rose. Red was her favorite color, and it is carried through this building in her memory. She was the mother of your stepfather, Mark Moore, and the galleries here tell the story of his family.", "mark"); R["mark0"]["ded"] = ["DEDICATED TO WILDA ANN DENHAM", "who went by Billie  ·  1937 – 2007"]
-R["mark0"]["tab"] = ["The Billie Bee Museum", "is dedicated to the memory of", "Wilda Ann Denham", "1937 – 2007", "who went by Billie", "Mother of Mark Moore, whose family is remembered in these galleries.", "An artist who drew, painted and kept journals. Red was her favorite color, and a single red rose her flower. This building wears the red in her honor."]
+room("mark0", 0, (-8, 47, 8, 60), 6.6, "scarlet", "Billie Bee Museum", "Moore · Denham · Lee · Brittain", "Named in honor of Wilda Ann Denham (1937–2007), who went by Billie. She was a sculptor in pewter, she drew, painted and kept journals, and she loved a single red rose. Red was her favorite color, and it is carried through this building in her memory. She was the mother of your stepfather, Mark Moore, and the galleries here tell the story of his family.", "mark"); R["mark0"]["ded"] = ["DEDICATED TO WILDA ANN DENHAM", "who went by Billie  ·  1937 – 2007"]
+R["mark0"]["tab"] = ["The Billie Bee Museum", "is dedicated to the memory of", "Wilda Ann Denham", "1937 – 2007", "who went by Billie", "Mother of Mark Moore, whose family is remembered in these galleries.", "An artist who sculpted in pewter, drew, painted and kept journals. Red was her favorite color, and a single red rose her flower. This building wears the red in her honor."]
 room("moore0", 0, (-22, 47, -8, 60), 3.7, "farmhouse", "The Moores", "his father's side", "Iatan, a village on the Missouri River, the steam railroad, and La Junta, Colorado.", "mark")
 room("denham0", 0, (8, 47, 24, 60), 3.7, "craftsman2", "The Denhams and Brittains", "his mother's side", "Iowa, Oklahoma, Idaho and Oregon. Farmers, soldiers and one very fine portrait in an army jacket.", "mark")
 FRONT = dict(cols=[[round((i - 3.5) * 2.9, 3), 29.4] for i in (0, 1, 2, 5, 6, 7)], half=11.5, top=30.7, foot=32.5, low=-.75, z=23, fog=28.5, mark=dict(half=13.6, z=47, edge=43.8, foot=42.7, step=8.2, cols=[[x + e, 45.6] for x in (-9.94, -3.3, 3.3, 9.94) for e in (-.58, .58)]))
@@ -229,15 +229,21 @@ def place(r, sol):
                 R[r]["hang"].append(dict(id=len(R[r]["hang"]), t=i["t"], p=i["p"], q=i["q"], w=i["w"], h=i["h"], x=round(X, 3), y=round(i["dy"], 3), z=round(Z, 3), n=f["n"], f=fi, u=round(c + i["dx"], 3), big=i.get("big", 0), st=st[h % len(st)]))
             R[r]["lamps"].append(dict(x=round(f["p"][0] + f["d"][0] * c + f["n"][0] * 1.25, 3), z=round(f["p"][1] + f["d"][1] * c + f["n"][1] * 1.25, 3), n=f["n"], w=round(w, 2), up=up)); u += w + gap
 BILLIE = json.load(open(M.parent / "inbox/museum/more_billie.json", encoding="utf-8")) if (M.parent / "inbox/museum/more_billie.json").exists() else []          # stories of the Moores and Denhams hang in their own museum
+def catalogue():                                            # The Tin Man's catalogue: the story sheet and both pages side by side
+    q = {x[0]: x for x in PEOPLE["s3"]["pics"]}; a, b = q.get("X0047"), q.get("X0048")
+    if not a or not b: return []
+    used.update((a[0], b[0])); (w1, h1), (w2, h2) = fit(a, .82, 1.16), fit(b, 1.62, 1.0); G = .24; W = .62 + w1 + w2 + 2 * G; x = -W / 2; o = []
+    for k, w, h in (("s", .62, .84), (a, w1, h1), (b, w2, h2)): o.append(dict(t="story", p="billie-10", q=None, w=w, h=h, dx=round(x + w / 2, 3), dy=1.72) if k == "s" else dict(t="pic", p="s3", q=k[0], w=w, h=h, dx=round(x + w / 2, 3), dy=1.72, big=1)); x += w + G
+    return [(W + .2, o)]
 def hang(r, make):
     have = sum(b - a for _, a, b in walls(r))
     for args in make:
-        tk = set(); us = units(r, *args, tk) + [(.76, [dict(t="story", p=q["id"], q=None, w=.62, h=.84, dx=0, dy=1.6)]) for q in BILLIE if where[q["who"][0]] == r] if args[0] is not None else args[1]; tot = sum(u[0] for u in us)
+        tk = set(); us = units(r, *args, tk) + [(.76, [dict(t="story", p=q["id"], q=None, w=.62, h=.84, dx=0, dy=1.6)]) for q in BILLIE if where[q["who"][0]] == r and q["id"] != "billie-10"] + (CAT if r == "mark0" else []) if args[0] is not None else args[1]; tot = sum(u[0] for u in us)
         for k in range(24):
             sol = pack1(r, us, min(1, tot / have + .02 + k * .025)) if tot <= have else None
             if sol: used.update(tk); place(r, sol); return args[:3] if args[0] is not None else (len(us),), tot / have
     raise SystemExit(f"{r}: does not fit ({tot:.0f} m into {have:.0f} m)")
-rep = []
+rep = []; CAT = catalogue()
 for r in R:
     if not hangs[r] or r == "entrance": continue
     n = len(hangs[r]); a, fl = hang(r, [(min(n, 46), e, 2) for e in (12, 10, 8, 6, 5, 4, 3, 2)] + [(int(min(n, 46) * k), e, 2) for k in (.8, .65, .5, .35, .2) for e in (8, 4, 2, 1)] + [(int(n * k), 1, 3) for k in (.1, 0)]); rep.append((r, n, len(R[r]["hang"]), a, round(fl, 2)))
@@ -293,7 +299,7 @@ benches = [dict(room=r, x=round(x, 3), z=round(z, 3), a=a, len=l, kind=k, y=y[0]
 LIFT = dict(x=6.7, z=6.7, s=1.9, stops=[0, 1, 2]); STAIR = dict(x0=-3, x1=3, xa=-.3, xb=.3, z0=-12, z1=-17.8, rise=FLOOR / 2); WELL = 4.2
 # ---- things to work with your hands, set where the floor is emptiest: never in front of a door, with room to walk all round
 import sys; sys.path.insert(0, str(M / "tools")); from exhibits import BOX; from pieces import PIECES; from pieces import sizes as _sz; PS = _sz(); bx = lambda e: (PS[e["m"]]["w"], PS[e["m"]]["dp"]) if e["k"] == "piece" else BOX[e["k"]]
-WANT = dict(entrance=["guest", "globe"], a0=["fan", "quiz", "planter"], father0=["tv", "book", "vitrine"], mother0=["gramophone", "book"], mark0=["hive", "book", "tv"], moore0=["train"], denham0=["book", "gramophone"],
+WANT = dict(entrance=["guest", "globe"], a0=["fan", "quiz", "planter"], father0=["tv", "book", "vitrine"], mother0=["gramophone", "book"], mark0=["hive", "book", "tv", "@billie"], moore0=["train"], denham0=["book", "gramophone"],
  a1=["globe", "quiz", "phone"], horton1=["phone", "book"], sutton1=["vitrine", "book"], hett1=["gramophone", "book"], suffield1=["book", "phone"], reading1=["globe"], a2=["piano", "lantern", "telegraph"], horton2=["telegraph", "book"], sutton2=["book", "vitrine"], hett2=["cradle", "book"], suffield2=["piano", "book"], cousins2=["quiz", "vitrine"], court2=["book"], arms2=["telegraph"],
  a3=["press", "globe", "clock"], horton3=["book", "clock"], sutton3=["piano", "book"], hett3=["wheel", "book"], suffield3=["book", "vitrine"], kitchen3=["wheel", "cradle"], count3=["press"], a4=["helm", "press", "wheel"], ship4=["helm"], horton4=["book", "cradle"], sutton4=["book", "wheel"], hett4=["book"], suffield4=["book", "vitrine"], meeting4=["book"], a5=["piano", "globe", "book"], horton5=["book", "vitrine"], sutton5=["book", "cradle"], hall5=["piano", "vitrine"], unwritten5=["press"])
 SHOW = {0: [("Camera_01", 1), ("chess_set", .7)], 1: [("Camera_01", 1), ("vintage_oil_lamp", .8), ("book_encyclopedia_set_01", .7)], 2: [("vintage_oil_lamp", .8), ("tea_set_01", .8), ("chess_set", .7)], 3: [("tea_set_01", .8), ("wooden_candlestick", 1), ("seadogs_compass", 1.3)], 4: [("seadogs_compass", 1.3), ("brass_goblets", .9), ("wooden_candlestick", 1)], 5: [("brass_goblets", .9), ("chess_set", .7), ("wooden_candlestick", 1)]}
@@ -313,7 +319,13 @@ for n, p in enumerate(props):                               # corner pieces that
     if p["m"][1:] in PIECES: exhibits.append(dict(id=f"{p['room']}_c{n}", room=p["room"], k="piece", m=p["m"][1:], x=p["x"], z=p["z"], a=p["a"]))
 TIMES = {'father0': ['recordplayer'], 'mother0': ['jukebox'], 'moore0': ['milkcan'], 'denham0': ['radio'], 'a1': ['hornplayer', 'raillamp'], 'n1': ['kodak', 'milkcan'], 'horton1': ['jacket_wwi', 'raillamp'], 'sutton1': ['radio', 'phone30'], 'hett1': ['singer', 'washboard'], 'suffield1': ['stove', 'kodak'], 'reading1': ['typewriter', 'peacocklamp'], 'a2': ['conestoga', 'saddle'], 'n2': ['windsor', 'mantelclock'], 'horton2': ['violin'], 'sutton2': ['pocketwatch', 'doll'], 'hett2': ['rockinghorse', 'grinder'], 'suffield2': ['morsekey', 'mantelclock'], 'cousins2': ['pocketwatch', 'violin'], 'court2': ['giltclock'], 'arms2': ['springfield'], 'a3': ['starglobe', 'jarrose', 'jarsorrel'], 'n3': ['quill', 'windsor'], 'horton3': ['quill'], 'sutton3': ['delftbowl'], 'hett3': ['chalice'], 'suffield3': ['sextant', 'delftbowl'], 'kitchen3': ['jarrose'], 'count3': ['sextant', 'quill'], 'quiet3': ['windsor'], 'a4': ['anchor', 'damloper'], 'n4': ['chair17', 'hourglass'], 'horton4': ['jarsorrel'], 'sutton4': ['hourglass', 'copperpot'], 'hett4': ['copperpot'], 'suffield4': ['damloper'], 'ship4': ['jarsorrel'], 'meeting4': ['hourglass'], 'a5': ['ironchest', 'greenjug'], 'n5': ['sundial', 'astrolabe'], 'horton5': ['crossbow'], 'sutton5': ['astrolabe', 'sundial'], 'hall5': ['crossbow', 'greenjug'], 'unwritten5': ['sundial'], 'a6': ['nasalhelm', 'saxonsword']}
 for i, ks in TIMES.items(): WANT[i] = WANT.get(i, []) + ["@" + k for k in ks]
-BOX.update({"@" + k: (v["w"], v["dp"]) for k, v in PS.items()})
+MORE = dict(mark0=["skep"], moore0=["locomotive", "switchlamp"], denham0=["schooldesk", "accordion"], father0=["toytrain"], a1=["oldbike", "tillbrass"], n1=["barberchair", "fieldglass"], horton1=["ballbat", "toolchest"], sutton1=["schooldesk"], hett1=["accordion"], suffield1=["microscope"], reading1=["spectacles"],
+ a2=["tophat", "highwheel"], n2=["wattengine", "highchair"], horton2=["smithy"], sutton2=["rocker"], hett2=["dowrychest", "kicksled"], suffield2=["harmonium"], cousins2=["irishcottage", "harrisonchair"], court2=["judgebench"], arms2=["closedhelm"], a3=["telescope", "chairlouis"], n3=["armillary"], horton3=["clearing"], sutton3=["hearth"], hett3=["tablecentre"], suffield3=["typecase"], count3=["tillbrass", "crate"], kitchen3=["mortar", "lowcupboard", "bucket"],
+ ship4=["pinnace", "trunkdome", "crate"], meeting4=["benchfoot", "benchfoot"], hett4=["tablefolk"], a4=["skep"], a5=["plough"], n5=["wheelbarrow"], horton5=["tablefolk"], sutton5=["tablefolk"])
+_mr = json.load(open(M / "source/pieces/more_rooms.json", encoding="utf-8")); SWAP = _mr.pop("_swap")["WoodenChair_01"]; PLAIN = {"@" + k: v for k, v in _mr.items() if v["plain"]}      # furniture of the time, without a card
+for i, ks in MORE.items(): WANT[i] = WANT.get(i, []) + ["@" + k for k in ks]
+
+BOX.update({"@" + k: (v["w"], v["dp"]) for k, v in PS.items()}); BOX.update({k: (max(map(abs, v["x"])), max(map(abs, v["z"]))) for k, v in PLAIN.items()})
 for i, ks in WANT.items():
     if i not in R: continue
     r = R[i]; x0, z0, x1, z1 = r["rect"]; lv = r["lv"]; at = r["kind"] == "atrium"; big = i in ("ship4", "hett4", "kitchen3", "count3", "meeting4", "court2", "arms2", "reading1", "cousins2", "hall5", "horton1", "sutton1", "hett1", "unwritten5")
@@ -335,6 +347,7 @@ for i, ks in WANT.items():
         if at and lv < 3: o.append((LIFT["x"], LIFT["z"] - .6, 0, 1.1, 1.9))
         for f in r["faces"]:
             if "fire" in f: u = f["fire"]["u"]; o.append((f["p"][0] + f["d"][0] * u + f["n"][0] * .6, f["p"][1] + f["d"][1] * u + f["n"][1] * .6, 0, 1.2, 1.2))
+        if i == "garden": o.append(((x0 + x1) / 2, (z0 + z1) / 2, 0, 2.6, 2.6))          # its middle
         if i == "reading1": o += [(s_ * 8.0, c, 90, 2.0, 1.1) for s_ in (-1, 1) for c in (13.2, 22.2)]
         return o
     def ext(a, hu, hv): return (hu, hv) if a % 180 == 0 else (hv, hu) if a % 90 == 0 else (math.hypot(hu, hv),) * 2
@@ -357,12 +370,14 @@ for i, ks in WANT.items():
             q = math.radians(best[3]); X, Z = best[1], best[2]
             for m, u, v, a, s, y, rad in SETS[k][1]: put(i, m, X + math.cos(q) * u + math.sin(q) * v, Z - math.sin(q) * u + math.cos(q) * v, (best[3] + a) % 360, s, y, rad)
             if lv < 5: carpets.append(dict(room=i, x=round(X, 3), z=round(Z, 3), a=best[3], w=2 * hu + .9, d=2 * hv + .9))
+        elif best and k in PLAIN: put(i, k, best[1], best[2], best[3], rad=max(BOX[k]))
         elif best and k[0] == "@": put(i, k, best[1], best[2], best[3], rad=0); exhibits.append(dict(id=f"{i}_{k[1:]}{n}", room=i, k="piece", m=k[1:], x=round(best[1], 3), z=round(best[2], 3), a=best[3]))
         elif best and k == "tv":
             q = math.radians(best[3]); f = lambda v: (round(best[1] + math.sin(q) * v, 3), round(best[2] + math.cos(q) * v, 3)); X, Z = f(-1.2); exhibits.append(dict(id=f"{i}_{k}{n}", room=i, k=k, x=X, z=Z, a=best[3])); X, Z = f(1.1); benches.append(dict(room=i, x=X, z=Z, a=(best[3] + 180) % 360, len=1.7, kind="velvet" if i == "mark0" else "leather", y=0, tv=1)); carpets.append(dict(room=i, x=round(best[1], 3), z=round(best[2], 3), a=best[3], w=2.4, d=3.0))
         elif best: exhibits.append(dict(id=f"{i}_{k}{n}", room=i, k=k, x=round(best[1], 3), z=round(best[2], 3), a=best[3]))
         else: left.append((i, k))
-exhibits += [dict(id=f"mark0_planter{k}", room="mark0", k="planter", x=x, z=z, a=0) for k, x, z in ((8, 7.0, 56.3), (9, -7.0, 50.6))]
+for k, x, z, a in (("hivebox", -22.6, 5.6, 90), ("wheelbarrow", -15.4, 17.4, 270)): put("garden", "@" + k, x, z, a, rad=0); exhibits.append(dict(id=f"garden_{k}", room="garden", k="piece", m=k, x=x, z=z, a=a))      # on the lawns, clear of the paths
+exhibits += [dict(id=f"mark0_planter{k}", room="mark0", k="planter", x=x, z=z, a=0) for k, x, z in ((8, -7.0, 56.6), (9, -7.0, 50.6))]
 exhibits.append(dict(id="street_tablet", room="street", k="tablet", x=5.35, z=44.75, a=180))
 for e in exhibits:                                          # what lies in the glass cases, what grows in the tubs
     q = math.radians(e["a"]); w = lambda u, v: (e["x"] + math.cos(q) * u + math.sin(q) * v, e["z"] - math.sin(q) * u + math.cos(q) * v); lv = R[e["room"]]["lv"]
@@ -379,6 +394,10 @@ for c in carpets + [dict(room=e["room"], x=e["x"], z=e["z"], a=e["a"], w=bx(e)[0
         for q in mine: qu, qv = (q["w"] / 2, q["d"] / 2) if q["a"] % 180 == 0 else (q["d"] / 2, q["w"] / 2); ob.append((q["x"] - qu - .1, q["z"] - qv - .1, q["x"] + qu + .1, q["z"] + qv + .1))
         if box[0] > x0 + .3 and box[2] < x1 - .3 and box[1] > z0 + .3 and box[3] < z1 - .3 and not any(map(hit, ob)): rugs.append(dict(room=c["room"], x=c["x"], z=c["z"], a=a, w=round(rw, 3), d=round(rd, 3), m="rug_" + k)); break
 print(len(rugs), "carpets of", len(carpets), "+ benches and exhibits")
+_n = 0                                                      # the plain stand-in chair becomes a chair of the room's own time
+for p in props:
+    if p["m"] == "WoodenChair_01" and p["room"] in SWAP: _n += 1; p["m"] = "@stooljoint" if p["room"] in ("horton5", "sutton5", "hall5") and _n % 2 else SWAP[p["room"]]; p["s"] = 1
+    if p["m"] == "@chairfolk": q = math.radians(p["a"]); p["x"] = round(p["x"] - math.sin(q) * .11, 3); p["z"] = round(p["z"] - math.cos(q) * .11, 3)      # a deeper seat stands further from the table
 print(len(exhibits), "exhibits; no room for:", left)
 # ---- walkability: a quarter-metre grid of every level, and every room must be reachable from its atrium
 OBS = []
@@ -394,6 +413,9 @@ def grid(lv):
             for i in range(int((a[0] - ox) * 4) + 1, int((a[1] - ox) * 4) + 1):
                 for j in range(int((a[2] - oz) * 4) + 1, int((a[3] - oz) * 4) + 1): g[j * N + i] = 1
     ids = {r["id"] for r in R.values() if r["lv"] == lv}; blk = [(p["x"], p["z"], p["r"] + .24) for p in props if p["room"] in ids and p["r"]] + [(v["x"], v["z"], .42) for v in voices if v["room"] in ids] + ([(0, 0, WELL + .4)] if lv else [(0, 0, 2.6)] + [(x, z, .62 + .24) for x, z in FRONT["cols"]] + [(x, z, .48 + .2) for x, z in FRONT["mark"]["cols"]] + [(x, z, .34 + .2) for x, z in ROT]) + ([(6.5, -6.4, 1.9), (6.3, 6.3, 1.7)] if lv == 6 else []) + ([(-19, 11.5, 2.3)] if lv == 0 else [])
+    if not lv:                                              # stone pots by Billie's doors and the box balls on the garden lawns, as build.py sets them
+        blk += [(x, 44.35, .5 + .2) for x in (-7.55, 7.55)]; near = [(q["x"], q["z"]) for q in props + benches + exhibits + voices if q["room"] == "garden"]; x0, z0, x1, z1 = R["garden"]["rect"]; mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
+        blk += [(x, z, .4 + .2) for x in (x0 + 2.3, mx - 2, mx + 2, x1 - 2.3) for z in (z0 + 2.3, mz - 2, mz + 2, z1 - 2.3) if math.hypot(x - mx, z - mz) >= 2.9 and not any(math.hypot(x - c, z - d) < 1.35 for c, d in near)]; near = []
     cz = [(b["x"], b["z"], b["a"], b["len"] / 2 + .24, .5) for b in benches if b["room"] in ids] + [(e["x"], e["z"], e["a"], bx(e)[0] + .22, bx(e)[1] + .22) for e in exhibits if e["room"] in ids] + [((p["a"][0] + p["b"][0]) / 2, (p["a"][1] + p["b"][1]) / 2, 90 if p["a"][0] == p["b"][0] else 0, math.hypot(p["a"][0] - p["b"][0], p["a"][1] - p["b"][1]) / 2 + .28, .15 + .28) for r in R.values() if r["lv"] == lv for p in r["parts"]] + ([(LIFT["x"], LIFT["z"], 0, 1.2, 1.2)] if lv < 3 else [])
     if lv > 0: cz.append((-1.65, -14.9, 0, 1.6, 3.2))
     if lv < 6: cz.append((1.65, -15.2, 0, 1.6, 2.8))
@@ -432,7 +454,7 @@ for lv in range(7):
 import re as _re; _D = {k: float(v) for k, v in _re.findall(r'(\w+)=S_\("\w+", \((\d*\.?\d+), "', open(Path(__file__).with_name("build.py"), encoding="utf-8").read())}          # the height of each style's wall rail: the viewer keeps the labels clear of it
 for _r in R.values():
     if _r["style"] in _D: _r["dado"] = _D[_r["style"]]
-NOTES = json.load(open(M / "source/pieces/credit.json", encoding="utf-8")); BY = {k: v for k, v in NOTES.items()}
+NOTES = json.load(open(M / "source/pieces/credit.json", encoding="utf-8")); BY = {**(json.load(open(M / "source/pieces/more_credit.json", encoding="utf-8")) if (M / "source/pieces/more_credit.json").exists() else {}), **NOTES}
 json.dump(dict(pieces={k: {**v, **PS[k], "by": BY.get(k, "")} for k, v in PIECES.items()}, rooms=list(R.values()), levels=LEVELS, families=[dict(n=k, name=v[0], c=v[1]) for k, v in FAM.items()], benches=benches, props=props, hung=hung, voices=voices, exhibits=exhibits, rotunda=ROT, banners=[dict(room="street", x=round(x, 2), y=y, z=z, a=a, w=w, h=h, c=c, m=m, t=t) for x, y, z, a, w, h, c, m, t in [(s * 12.45, 8.55, 46.35, 180, 1.3, 2.75, "9a1218", "bee", "BILLIE") for s in (-1, 1)] + [(x, 7.0, 29.15, 0, 1.3, 3.1, {4: "173e78", 5: "14532f", 6: "8c1f1a", 7: "8a4a0c"}[f], "tree", FAM[f][0].upper()) for x, f in ((-8.7, 4), (-5.8, 5), (5.8, 6), (8.7, 7))]], rugs=rugs, dig=DIG, lift=LIFT, stair=STAIR, well=WELL, floor=FLOOR, obs=OBS, front=FRONT, stories2=extra, t=T), open(M / "assets/data/layout.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 if __name__ == "__main__":
     for x in rep: print(f"{x[0]:11}{x[1]:4} -> {x[2]:4} frames {x[3]} fill {x[4]}")
