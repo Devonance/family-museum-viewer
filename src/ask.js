@@ -6,7 +6,7 @@ export class Ask {
   constructor(app) { this.a = app; }
   async end(v) {                                            // new words need the rooms to be hung again: that happens behind the loading screen
     const key = () => who.me ? 'me' : JSON.stringify(who.links), was = key(); save(v); $('#sheet').hidden = true; $('#sheet').classList.remove('ask'); const f = this.done; this.done = null;
-    if (key() !== was) { show(`Welcome, ${first(v.name)}`, 'Writing the labels for you…'); await new Promise(f => setTimeout(f, 60)); this.a.sharp.slots.forEach(s => { s.dead = true; }); this.a.sharp.update({ hang: [], id: this.a.room.id, y: 0 }, this.a.cam); this.a.world.refresh(); await settle(this.a); f?.(); await hide(); } else f?.();
+    if (key() !== was) { show(`Welcome, ${first(v.name)}`, 'Writing the labels for you…'); await new Promise(f => setTimeout(f, 60)); this.a.sharp.slots.forEach(s => { s.dead = true; }); this.a.sharp.update({ hang: [], id: this.a.room.id, y: 0 }, this.a.cam); this.a.world.refresh(); await settle(this.a); f?.(); await hide(); } else { for (const r of D.layout.rooms) for (const h of r.hang) h.paint?.(); f?.(); }
   }
   show(...n) { $('#sbody').replaceChildren(...n); const s = $('#sheet'); s.classList.add('ask'); s.hidden = false; s.scrollTop = 0; }
   // done: what to do afterwards

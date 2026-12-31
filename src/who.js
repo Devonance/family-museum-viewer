@@ -50,6 +50,17 @@ export function take(v) {                                  // v: { name, links: 
   for (const l of who.links) { const p = P.get(l.p), g = HOW.find(h => h[0] === l.how)?.[2]; if (l.how === 'self') who.roots.push(...roots(p)); else if (g) who.roots.push(...roots(p).map(r => ({ ...r, d: r.d + g, ...(g === 1 ? { sd: sex(p) } : {}) }))); else if (l.how === 'sib') who.roots.push(...parents(p)); else if (l.how === 'niece') who.roots.push(...parents(p).map(r => ({ ...r, d: r.d + 1 }))); }
   const f = N.get(2), m = N.get(3); who.full = who.me || !!(f && m && common(who.roots, roots(f))?.v === 0 && common(who.roots, roots(m))?.v === 0);
 }
+const nums = p => /^p\d/.test(p.id) ? [p.n, ...(p.also || [])].map(Number) : /^s\d/.test(p.id) ? [+p.id.slice(1)] : p.root ? [p.root] : [], mineOf = t => who.roots.filter(r => r.t === t);
+// The way down from an ancestor (or from the ancestor a cousin shares) to the visitor: t which tree, n the ancestor's number, v the number the visitor joins at, d how many steps the visitor is below v.
+export function line(p) {
+  const t = p.id[0] === 's' ? 's' : 'p', N_ = nums(p); if (!N_.length) return null; let b = null; for (const n of N_) for (const r of mineOf(t)) if (bin(n).startsWith(bin(r.n))) { const c = bin(n).length - bin(r.n).length + r.d; if (!b || c < b.c) b = { t, n, v: r.n, d: r.d, c, mine: true }; }
+  if (b) return b; if (t === 'p' && who.roots.length && /^Your /.test(kin(p))) return null; return { t, n: N_[0], v: 1, d: 0, mine: false };
+}
+// Whose tree hangs on the wall: n the person at the foot, or (virtual) the child of couple 2n and 2n+1 who has no number of their own.
+export function base(t) {
+  const L = mineOf(t).sort((a, b) => a.d - b.d || a.n - b.n); for (const r of L) if (r.d && r.n % 2 === 0 && L.some(q => q.n === r.n + 1 && q.d === r.d)) return { n: r.n / 2, d: r.d - 1, mine: true, virtual: true };
+  return L.length ? { n: L[0].n, d: L[0].d, mine: true, virtual: false } : { n: 1, d: 0, mine: false, virtual: false };
+}
 export const save = v => { store?.setItem('fm.who', JSON.stringify(v)); take(v); };
 export const guess = t => { const w = t.toLowerCase().replace(/[^\p{L} ]/gu, '').split(/\s+/).filter(Boolean); if (w.length < 2) return []; return [...P.values()].filter(p => /living/.test(p.y) || p === ref).filter(p => { const n = p.name.toLowerCase().replace(/[^\p{L} ]/gu, '').split(/\s+/); return w[0] === n[0] && w.at(-1) === n.at(-1); }); };
 export function init(people, numbers, config, rooms) {

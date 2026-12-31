@@ -377,7 +377,7 @@ for i, ks in WANT.items():
         elif best: exhibits.append(dict(id=f"{i}_{k}{n}", room=i, k=k, x=round(best[1], 3), z=round(best[2], 3), a=best[3]))
         else: left.append((i, k))
 for k, x, z, a in (("hivebox", -22.6, 5.6, 90), ("wheelbarrow", -15.4, 17.4, 270)): put("garden", "@" + k, x, z, a, rad=0); exhibits.append(dict(id=f"garden_{k}", room="garden", k="piece", m=k, x=x, z=z, a=a))      # on the lawns, clear of the paths
-exhibits += [dict(id=f"mark0_planter{k}", room="mark0", k="planter", x=x, z=z, a=0) for k, x, z in ((8, -7.0, 56.6), (9, -7.0, 50.6))]
+exhibits += [dict(id=f"mark0_planter{k}", room="mark0", k="planter", x=x, z=z, a=0) for k, x, z in ((8, 7.0, 51.5), (9, -7.0, 50.6))]
 exhibits.append(dict(id="street_tablet", room="street", k="tablet", x=5.35, z=44.75, a=180))
 for e in exhibits:                                          # what lies in the glass cases, what grows in the tubs
     q = math.radians(e["a"]); w = lambda u, v: (e["x"] + math.cos(q) * u + math.sin(q) * v, e["z"] - math.sin(q) * u + math.cos(q) * v); lv = R[e["room"]]["lv"]
@@ -455,7 +455,13 @@ import re as _re; _D = {k: float(v) for k, v in _re.findall(r'(\w+)=S_\("\w+", \
 for _r in R.values():
     if _r["style"] in _D: _r["dado"] = _D[_r["style"]]
 NOTES = json.load(open(M / "source/pieces/credit.json", encoding="utf-8")); BY = {**(json.load(open(M / "source/pieces/more_credit.json", encoding="utf-8")) if (M / "source/pieces/more_credit.json").exists() else {}), **NOTES}
-json.dump(dict(pieces={k: {**v, **PS[k], "by": BY.get(k, "")} for k, v in PIECES.items()}, rooms=list(R.values()), levels=LEVELS, families=[dict(n=k, name=v[0], c=v[1]) for k, v in FAM.items()], benches=benches, props=props, hung=hung, voices=voices, exhibits=exhibits, rotunda=ROT, banners=[dict(room="street", x=round(x, 2), y=y, z=z, a=a, w=w, h=h, c=c, m=m, t=t) for x, y, z, a, w, h, c, m, t in [(s * 12.45, 8.55, 46.35, 180, 1.3, 2.75, "9a1218", "bee", "BILLIE") for s in (-1, 1)] + [(x, 7.0, 29.15, 0, 1.3, 3.1, {4: "173e78", 5: "14532f", 6: "8c1f1a", 7: "8a4a0c"}[f], "tree", FAM[f][0].upper()) for x, f in ((-8.7, 4), (-5.8, 5), (5.8, 6), (8.7, 7))]], rugs=rugs, dig=DIG, lift=LIFT, stair=STAIR, well=WELL, floor=FLOOR, obs=OBS, front=FRONT, stories2=extra, t=T), open(M / "assets/data/layout.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+# the wall-sized trees, drawn in the browser for whoever is visiting (src/chart.js): room, side of the room, middle along the wall, middle height, width, height
+CHARTS = []
+for i, side, x, z, y, w, h_, t, lu in (("entrance", "E", 0, 15.9, 2.6, 9.6, 3.9, "tree", 7.85), ("entrance", "W", 0, 12.6, 2.3, 4.1, 2.75, "cousin", 9.29), ("mark0", "W", 0, 56.55, 3.3, 3.3, 4.7, "tree", 0)):
+    if i not in R: continue
+    j, f = next((j, f) for j, f in enumerate(R[i]["faces"]) if f["side"] == side); u = round(abs(z - f["p"][1]) if f["d"][0] == 0 else abs(x - f["p"][0]), 3); assert not any(q["u0"] < u + w / 2 and q["u1"] > u - w / 2 for q in f["holes"]), i
+    CHARTS.append(dict(room=i, f=j, u=u, y=y, w=w, h=h_, t=t, tree="s" if i == "mark0" else "p", lu=lu))      # lu: a clear spot of the wall whose light the paper takes
+json.dump(dict(charts=CHARTS, pieces={k: {**v, **PS[k], "by": BY.get(k, "")} for k, v in PIECES.items()}, rooms=list(R.values()), levels=LEVELS, families=[dict(n=k, name=v[0], c=v[1]) for k, v in FAM.items()], benches=benches, props=props, hung=hung, voices=voices, exhibits=exhibits, rotunda=ROT, banners=[dict(room="street", x=round(x, 2), y=y, z=z, a=a, w=w, h=h, c=c, m=m, t=t) for x, y, z, a, w, h, c, m, t in [(s * 12.45, 8.55, 46.35, 180, 1.3, 2.75, "9a1218", "bee", "BILLIE") for s in (-1, 1)] + [(x, 7.0, 29.15, 0, 1.3, 3.1, {4: "173e78", 5: "14532f", 6: "8c1f1a", 7: "8a4a0c"}[f], "tree", FAM[f][0].upper()) for x, f in ((-8.7, 4), (-5.8, 5), (5.8, 6), (8.7, 7))]], rugs=rugs, dig=DIG, lift=LIFT, stair=STAIR, well=WELL, floor=FLOOR, obs=OBS, front=FRONT, stories2=extra, t=T), open(M / "assets/data/layout.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 if __name__ == "__main__":
     for x in rep: print(f"{x[0]:11}{x[1]:4} -> {x[2]:4} frames {x[3]} fill {x[4]}")
     H = [h for r in R.values() for h in r["hang"]]; print(len(R), "rooms;", len(H), "frames;", len(used), "pictures;", sum(h["t"] == "sheet" for h in H), "name sheets;", sum(h["t"] == "story" for h in H), "stories;", sum(len(r["lamps"]) for r in R.values()), "lamps;", len(benches), "benches")
